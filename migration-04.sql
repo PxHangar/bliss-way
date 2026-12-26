@@ -1,0 +1,5 @@
+-- Importare dopo migration-03.sql, con backup.
+ALTER TABLE users MODIFY role ENUM('member','moderator','admin','founder') NOT NULL DEFAULT 'member';
+CREATE TABLE IF NOT EXISTS reserved_names (pattern VARCHAR(60) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS auth_limits (bucket CHAR(64) CHARACTER SET ascii PRIMARY KEY, attempts INT UNSIGNED NOT NULL DEFAULT 0, expires_at BIGINT UNSIGNED NOT NULL) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS security_events (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, event VARCHAR(40) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB;

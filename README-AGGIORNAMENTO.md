@@ -1,0 +1,11 @@
+# Bliss Way 0.2 - aggiornamento locale XAMPP
+1. Conservare una copia integrale di C:\xampp\htdocs\bliss-way, incluso config.php, fuori da htdocs. Esportare il database bliss_way da phpMyAdmin (SQL).
+2. In phpMyAdmin selezionare bliss_way e importare migration-02.sql come root. Non importare nuovamente schema.sql. La migrazione e' destinata a MariaDB 10.11 e mantiene le quattro tabelle originali. Se si verifica un errore, interrompere e controllare prima di procedere.
+3. Estrarre lo ZIP in una cartella temporanea. Copiare index.php, admin.php, admin-actions.php, .htaccess e assets nella cartella C:\xampp\htdocs\bliss-way, sostituendo i file omonimi. Non sostituire config.php. Conservare SQL, README e config.example.php fuori da htdocs.
+4. Aprire http://localhost/bliss-way/ e registrare un account dedicato all'amministrazione (password unica, almeno 12 caratteri). Da phpMyAdmin, nel database bliss_way, eseguire il comando seguente sostituendo NOME_ACCOUNT con il nome esatto scelto:
+   UPDATE users SET role='admin' WHERE name='NOME_ACCOUNT';
+   Verificare che sia stata modificata una sola riga. Ricaricare il sito; appare Administration nel menu. Non concedere ruoli admin a utenti non fidati.
+5. Testare con due account: discussione, risposta, segnalazione, chiusura, occultamento, sospensione e accesso al diario. Il moderatore non puo' gestire ruoli o board. L'archiviazione della board impedisce nuove discussioni, non cancella le precedenti.
+6. Se necessario ripristinare sia i file originali sia il dump SQL in un database vuoto, dopo aver salvato eventuali nuovi dati.
+
+Limiti: prototipo locale, non pronto per esposizione pubblica. Il diario non e' cifrato contro accessi diretti al database. Mancano verifica email, recupero password, rate limiting completo, paginazione, cancellazione account, gestione CMS, notifiche e procedure di backup automatico. I controlli di moderazione coprono discussioni, risposte e segnalazioni di discussioni; non tutti i flussi editoriali. Nessun test integrato MariaDB disponibile nell'ambiente di preparazione. Non esporre XAMPP a Internet. Per la produzione usare HTTPS, configurazione fuori dal webroot, revisione sicurezza e privacy, disattivare display_errors.
