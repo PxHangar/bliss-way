@@ -26,3 +26,15 @@ h1,h2,h3{font-weight:550;line-height:1.08;letter-spacing:-.045em;margin:0 0 .5em
 .board-detail{padding:24px 0}.board-detail h2{margin:16px 0 8px;overflow-wrap:break-word}.discussion-section{scroll-margin-top:20px}.discussion-search{display:flex;align-items:end;gap:12px}.discussion-search label{flex:1;min-width:0}.discussion-search input{margin-bottom:0}.community-empty{border:1px dashed var(--line);border-radius:16px;padding:24px;color:var(--muted);margin:14px 0}.community-empty h3{color:var(--ink)}.community-empty p{margin-bottom:0}.page-forum .topicrow{padding:20px}.page-forum .topicrow h3{margin:8px 0 0;font-size:22px;letter-spacing:-.02em;overflow-wrap:break-word}.page-forum .topicrow small{letter-spacing:0}.discussion-composer{scroll-margin-top:20px}
 @media(min-width:761px) and (max-width:1080px){.community-layout{grid-template-columns:190px minmax(0,1fr)}.page-forum .boardgrid{grid-template-columns:1fr}}
 @media(max-width:760px){.page-forum .communityhero{grid-template-columns:1fr}.community-art{display:none}.community-layout{grid-template-columns:1fr}.community-sidebar{position:static}.community-sidebar nav{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}.page-forum .boardgrid{grid-template-columns:1fr}.page-forum .boardcard{padding:18px;min-height:0}.page-forum .boardcard h3{font-size:21px}.discussion-search{flex-wrap:wrap}.discussion-search label{flex-basis:100%}}
+
+/* Continuous horizontal emergence: animation behind copy, foreground stays readable. */
+@media(min-width:761px){
+ .cosmos-hero{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);grid-template-rows:minmax(420px,1fr) auto}
+ .cosmos-copy{grid-area:1/1;position:relative;z-index:2;min-width:0}
+ .cosmos-copy h1,.cosmos-copy p,.cosmos-copy .hero-brand,.cosmos-copy .kicker{text-shadow:0 2px 18px #090e18,0 1px 5px #090e18}
+ .cosmos-scene{grid-area:1/1/2/3;z-index:0;min-height:0;pointer-events:none}
+ .cosmos-scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(9,14,24,.92) 0%,rgba(9,14,24,.78) 18%,rgba(9,14,24,.48) 35%,rgba(9,14,24,.12) 52%,transparent 67%)}
+ .cosmos-caption{z-index:1;left:55%;right:28px;pointer-events:auto}
+ .hero-index{grid-area:2/1/3/3;position:relative;z-index:2}
+}
+@media(max-width:760px){.cosmos-scene{isolation:isolate}.cosmos-caption{z-index:1}}
