@@ -1,0 +1,4 @@
+# Bliss Way 0.6 — anteprima locale
+Prima di aggiornare, esportare il database e salvare una copia del progetto fuori da htdocs. Integrare la PR del restyling prima di questa. Scaricare con GitHub Desktop. Per lo storico delle pratiche importare soltanto migration-05.sql nel database esistente; non reimportare schema.sql. Le altre funzioni non richiedono migrazioni.
+Collaudare con due account: isolamento diario, modifica ed esportazione, permessi board, ricerca e paginazione, sessioni e limiti antiabuso, timer e layout mobile. Verificare che Apache neghi accesso HTTP a .git, configurazione, SQL e PHP interni.
+Non esporre XAMPP a Internet. Prima della produzione restano verifica email, recupero password, MFA, cifratura e gestione dati personali, moderazione granulare, webroot separata, backup e ripristino, test di sicurezza e accessibilità.
