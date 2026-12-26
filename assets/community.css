@@ -1,0 +1,92 @@
+.forum-head, .forum-bar, .forum-bar nav, .forum-bar a, .thread-tools, .pages, .byline, .meta {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px;
+}
+.forum-head, .forum-bar, .thread-tools, .post .meta { justify-content: space-between }
+.forum-head { gap: 24px; align-items: center; padding: clamp(24px, 3.2vw, 52px); background: var(--sky); border-radius: var(--radius); margin-bottom: clamp(28px, 3vw, 48px) }
+.forum-head > div { flex: 1 1 480px }
+.forum-head h1 { font-size: clamp(36px, 5.3vw, 86px); max-width: 20ch; margin: 0 0 14px -.042em; text-wrap: balance }
+.forum-head em { color: var(--blue); font-style: normal }
+.forum-head p { max-width: 58ch; font-size: clamp(17px, 1.32vw, 21px); letter-spacing: -.015em }
+.forum-head .btn { min-height: 50px }
+.forum-bar { padding-bottom: 14px; border-bottom: 1px solid var(--ink); gap: 20px }
+.forum-bar nav { gap: 8px }
+.forum-bar nav a { min-height: 44px; padding: 10px 20px; font-size: .99rem; font-weight: 550; background: var(--soft); border-radius: 40px; gap: 8px }
+.forum-bar nav a[aria-current] { background: var(--ink); color: white }
+.forum-bar nav span { font-size: .85em; font-family: var(--mono) }
+.forum-bar form { margin: 0; padding: 0; display: flex; border-radius: 30px; border-color: #9c9e9f; width: min(100%,360px) }
+.forum-bar input { border: 0; border-radius: 30px; margin: 0; padding: 10px 0 10px 20px; background: none }
+.forum-bar button { min-height: 44px; background: none; width: 48px; flex: none; color: var(--ink); position: relative; padding: 0 }
+.forum-bar button::before { content: ''; width: 13px; height: 13px; border: 2px solid; border-radius: 50%; translate: -3px -2px }
+.forum-bar button::after { content: ''; width: 9px; border-top: 2px solid; transform: translate(6px,7px) rotate(45deg); position: absolute }
+.forum-bar button:hover { color: var(--blue) }
+.search-term { margin-top: 18px }
+.search-term a { margin-left: 12px }
+.topic-head, .topicrow { display: grid; align-items: center; gap: 24px; grid-template-columns: minmax(0,1fr) 100px 176px }
+.topic-head { padding: 22px 0 16px; text-transform: uppercase; color: var(--muted); font: .78rem var(--mono); letter-spacing: .06em; border-bottom: 1px solid var(--rule) }
+.topic-head span:nth-child(2), .reply-count { text-align: center }
+.topic-head span:last-child, .last { text-align: right }
+.topicrow { margin: 0; background: transparent; padding: 23px 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; position: relative }
+.topicrow h2 { font-size: clamp(21px,1.85vw,32px); margin: 8px 0 12px; line-height: 1.2; letter-spacing: -.036em }
+.topicrow h2 a, .category, .last { text-decoration: none; color: inherit }
+.topicrow h2 a::after { content: ''; position: absolute; inset: 0 }
+.topicrow h2 a:hover, .topicrow h2 a:focus-visible, .last:hover { color: var(--blue) }
+.topicrow .meta:empty { display: none }
+.topicrow .meta { gap: 8px }
+.category, .last { position: relative; z-index: 1; font-size: .92rem }
+.category { color: #303acb; font-weight: 540 }
+.category:hover, .last:hover { text-decoration: underline }
+.byline { font-size: .93rem; color: #404149; gap: 9px; max-width: 100%; flex-wrap: nowrap }
+.avatar { width: 30px; aspect-ratio: 1; background: var(--lilac); flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--ink); font-weight: 620; font-size: .88rem }
+article:nth-of-type(3n+2) .avatar { background: var(--sky) }
+article:nth-of-type(3n) .avatar { background: var(--lime) }
+.tag { background: var(--soft); padding: 4px 11px; border-radius: 40px; font-size: .8rem; font-weight: 600 }
+.pinned { background: var(--lime) }
+.last { color: var(--muted); font-variant-numeric: tabular-nums }
+.reply-count { font-size: 1.08rem; font-variant-numeric: tabular-nums }
+.reply-count span { display: none }
+.empty { padding: 56px 0; margin: 0 }
+.empty h2 { font-size: 1.8rem; margin-bottom: 12px }
+.pages { margin: 26px 0; justify-content: center; font-variant-numeric: tabular-nums }
+.pages a { padding-inline: 16px; font-size: .92rem; min-height: 44px }
+.boardgroup { margin-top: 42px }
+.boardgroup h2, .thread-tools h2 { font-size: clamp(26px, 2.4vw, 38px) }
+.boardgrid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,320px),1fr)); gap: var(--gap) }
+.boardcard { display: flex; flex-direction: column; padding: clamp(20px,2vw,32px); background: white; border: 1px solid var(--rule); border-radius: var(--radius); text-decoration: none; color: var(--ink); position: relative }
+.boardcard:hover { border-color: var(--blue) }
+.boardcard:hover h3 { color: var(--blue) }
+.boardicon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--sky); font-size: 1.4rem; margin-bottom: 24px; overflow: hidden }
+.boardgroup:nth-of-type(even) .boardicon { background: var(--lilac) }
+.boardgroup:nth-of-type(3n) .boardicon { background: var(--lime) }
+.boardcard .arrow { position: absolute; right: 24px; top: 24px; font-size: 1.25rem }
+.boardcard p { flex: 1; margin-bottom: 20px }
+.compose, .thread { max-width: 850px; margin-inline: auto }
+.compose { margin-top: 50px }
+.thread h1 { font-size: clamp(35px, 4vw, 66px); line-height: 1.08; letter-spacing: -.05em; margin: 16px 0 32px }
+.thread .original { background: #e8ebff; border: none }
+.thread-tools { margin-top: 38px; margin-bottom: 20px }
+.thread-tools h2 { margin: 0 }
+.post .meta { margin-bottom: 20px }
+.post .byline { color: var(--ink); font-weight: 600; font-size: 1rem }
+.post .avatar { width: 38px }
+.post .body { font-size: 1.09rem; line-height: 1.7 }
+.post:target { border-color: var(--blue) }
+#rispondi, .compose { border-top: 3px solid var(--blue) }
+.thread details summary { font-size: 1rem }
+
+@media (max-width: 760px) {
+  .forum-bar form { width: 100% }
+  .forum-bar nav a { padding: 8px 14px; font-size: .94rem }
+  .topic-head { display: none }
+  .topicrow { grid-template-columns: auto 1fr; gap: 16px 8px }
+  .topicrow > div { grid-column: 1/-1 }
+  .topicrow .reply-count, .last { font-size: .85rem; color: var(--muted) }
+  .reply-count span { display: inline }
+  .topicrow .byline { font-size: .9rem }
+  .post .body { font-size: 1rem }
+  .pages { gap: 8px }
+}
+dialog { background: white; border: 0; border-radius: var(--radius); padding: 0; width: min(94%, 700px); max-width: 100%; max-height: 90vh; color: var(--ink) }
+dialog::backdrop { background: #11132880 }
+dialog .compose { margin: 0; padding: clamp(20px,3vw,42px); border: 0 }
+dialog button { margin: 4px 4px 4px 0 }
+body:has(dialog[open]) { overflow: hidden }

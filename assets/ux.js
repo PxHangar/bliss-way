@@ -1,6 +1,78 @@
 'use strict';
-const nav=document.getElementById('primary-nav'), toggle=document.querySelector('.menu-toggle');
-if(nav&&toggle){const mq=matchMedia('(max-width:760px)');const sync=()=>{toggle.hidden=!mq.matches;nav.hidden=mq.matches;toggle.setAttribute('aria-expanded',String(!nav.hidden));};sync();mq.addEventListener('change',sync);toggle.addEventListener('click',()=>{nav.hidden=!nav.hidden;toggle.setAttribute('aria-expanded',String(!nav.hidden));});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mq.matches&&!nav.hidden){nav.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.focus();}});}
-document.querySelectorAll('input[type=password]').forEach(input=>{const b=document.createElement('button');b.type='button';b.className='password-toggle';b.textContent='Mostra password';b.setAttribute('aria-pressed','false');input.closest('label').after(b);b.addEventListener('click',()=>{const show=input.type==='password';input.type=show?'text':'password';b.textContent=show?'Nascondi password':'Mostra password';b.setAttribute('aria-pressed',String(show));});});
-const groups=[...document.querySelectorAll('.boardgroup')];if(groups.length){const cards=groups.flatMap(g=>[...g.querySelectorAll('.boardcard')]);const bar=document.createElement('div');bar.className='ux-filter';const label=document.createElement('label');label.textContent='Cerca una board';const input=document.createElement('input');input.type='search';input.placeholder='Nome o argomento';label.append(input);const status=document.createElement('span');status.className='ux-filter-output';status.setAttribute('role','status');bar.append(label,status);groups[0].before(bar);const norm=s=>s.toLocaleLowerCase('it').normalize('NFD').replace(/[\u0300-\u036f]/g,'');const filter=()=>{const term=norm(input.value.trim());let count=0;cards.forEach(c=>{c.hidden=!norm(c.textContent).includes(term);if(!c.hidden)count++;});groups.forEach(g=>g.hidden=[...g.querySelectorAll('.boardcard')].every(c=>c.hidden));status.textContent=count+' board visibili';};input.addEventListener('input',filter);filter();}
-const main=document.querySelector('main');if(main){const a=document.createElement('a');a.className='back-top';a.href='#main-content';a.textContent='Torna all’inizio della pagina ↑';main.append(a);}
+(() => {
+  const nav = document.getElementById('primary-nav');
+  const toggle = document.querySelector('.menu-toggle');
+  const more = nav.querySelector('.more-nav');
+  const compact = matchMedia('(max-width:1140px)');
+  function setOpen(open) {
+    more.open = false;
+    nav.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.textContent = open ? 'Chiudi' : 'Menu';
+  }
+  function sync() {
+    toggle.hidden = !compact.matches;
+    setOpen(!compact.matches);
+  }
+  sync();
+  compact.addEventListener('change', sync);
+  toggle.addEventListener('click', () => setOpen(nav.hidden));
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if (more.open) {
+      more.open = false;
+      more.querySelector('summary').focus();
+    } else if (compact.matches && !nav.hidden) {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+  for (const event of ['click', 'focusin']) {
+    document.addEventListener(event, ({target}) => {
+      if (!more.contains(target)) more.open = false;
+      if (compact.matches && !nav.hidden && !target.closest('.site-header')) setOpen(false);
+    });
+  }
+
+  document.querySelectorAll('input[type=password]').forEach(input => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'password-toggle';
+    button.textContent = 'Mostra password';
+    input.closest('label').after(button);
+    button.addEventListener('click', () => {
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      button.textContent = show ? 'Nascondi password' : 'Mostra password';
+    });
+  });
+})();
+
+// The form remains a normal in-page destination without dialog support.
+(() => {
+  const compose = document.querySelector('#nuova');
+  const opener = document.querySelector('a[href="#nuova"]');
+  if (!compose || !opener || typeof HTMLDialogElement === 'undefined') return;
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('aria-labelledby', 'compose-title');
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'outline';
+  cancel.textContent = 'Chiudi';
+  cancel.addEventListener('click', () => dialog.close());
+  compose.append(cancel);
+  compose.before(dialog);
+  dialog.append(compose);
+  const open = () => {
+    dialog.showModal();
+    compose.elements.namedItem('title').focus();
+  };
+  opener.setAttribute('aria-haspopup', 'dialog');
+  opener.addEventListener('click', event => {
+    event.preventDefault();
+    open();
+  });
+  const error = document.querySelector('main > .error');
+  if (error) compose.querySelector('h2').after(error);
+  if (location.hash === '#nuova' || error) open();
+})();

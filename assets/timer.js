@@ -16,6 +16,14 @@
     const elapsed=total-remaining;
     if(progress){progress.max=total/1000;progress.value=elapsed/1000;}
     let boundary=0, current=0;for(let i=0;i<plans[minutes].length;i++){boundary+=plans[minutes][i]*60000;if(elapsed<boundary){current=i;break;}}
+    if (phases) {
+      const active = remaining > 0 && (deadline !== null || elapsed > 0) ? phases.children[current] : null;
+      const previous = phases.querySelector('[aria-current]');
+      if (previous !== active) {
+        previous?.removeAttribute('aria-current');
+        active?.setAttribute('aria-current', 'step');
+      }
+    }
     if(phaseLabel)phaseLabel.textContent=remaining===0?'Sessione conclusa':elapsed===0&&deadline===null?'Pronto per iniziare':names[current];
     if(instruction){const message=remaining===0?'Sessione conclusa. Ritorna alle attività con calma e ricorda la tua azione concreta.':instructions[current];if(instruction.textContent!==message)instruction.textContent=message;}
     choices.forEach(c=>c.disabled=deadline!==null||(remaining>0&&remaining<total));
