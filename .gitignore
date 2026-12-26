@@ -1,0 +1,11 @@
+config.php
+.env
+.env.*
+!.env.example
+*.bak
+*.log
+*.2php
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
