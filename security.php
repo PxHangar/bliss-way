@@ -22,3 +22,10 @@ function authLimit(string $action): void {
 }
 function securityEvent(string $event):void {q('INSERT INTO security_events(event) VALUES(?)',[$event]);}
 function staffBadge(string $role):string {return isset(['founder'=>1,'admin'=>1,'moderator'=>1][$role])?' <span class="staffbadge">'.e(['founder'=>'Founder','admin'=>'Admin','moderator'=>'Moderatore'][$role]).'</span>':'';}
+
+function memberLimit(string $action,int $uid): void {
+ $limits=['topic'=>8,'reply'=>30,'report'=>10];if(!isset($limits[$action]))return;
+ $key=hash('sha256','member|'.$action.'|'.$uid);$now=time();
+ q('INSERT INTO auth_limits(bucket,attempts,expires_at) VALUES(?,1,?) ON DUPLICATE KEY UPDATE attempts=IF(expires_at<=?,1,attempts+1),expires_at=IF(expires_at<=?,VALUES(expires_at),expires_at)',[$key,$now+900,$now,$now]);
+ if((int)q('SELECT attempts FROM auth_limits WHERE bucket=?',[$key])->fetchColumn()>$limits[$action])throw new RuntimeException('Limite temporaneo raggiunto. Riprova tra 15 minuti.');
+}
