@@ -62,7 +62,10 @@ function brand(): void { ?>
     <link rel="stylesheet" href="assets/style.css?v=072">
     <link rel="stylesheet" href="assets/experience.css?v=072">
     <script defer src="assets/ux.js?v=071"></script>
-    <?php if ($page==='forum' || $page==='topic'): ?><link rel="stylesheet" href="assets/community.css?v=071"><?php endif; ?>
+    <?php if ($page==='forum' || $page==='topic'): ?>
+        <link rel="stylesheet" href="assets/community.css?v=073">
+        <script defer src="assets/community.js?v=073"></script>
+    <?php endif; ?>
     <?php if ($page==='practice'): ?><script defer src="assets/timer.js?v=071"></script><?php endif; ?>
     <?php if ($page==='home'): ?><script defer src="assets/flow.js?v=072"></script><?php endif; ?>
 </head>
@@ -92,13 +95,10 @@ function brand(): void { ?>
     </div>
 </header>
 <main id="main-content" class="wrap <?=$page==='home'?'home':''?>" tabindex="-1">
-    <?php if ($page!=='home'): ?>
+    <?php if (!in_array($page, ['home','forum','topic'], true)): ?>
         <nav class="breadcrumb" aria-label="Percorso">
             <a href="?p=home">Home</a>
-            <?php if ($page==='topic' || ($page==='forum' && !empty($_GET['board']))): ?>
-                <a href="?p=forum">Community</a>
-            <?php endif; ?>
-            <span aria-current="page"><?=e(($page==='forum' && !empty($_GET['board'])) ? 'Spazio' : $title)?></span>
+            <span aria-current="page"><?=e($title)?></span>
         </nav>
     <?php endif; ?>
     <?php if ($error): ?><p class="notice error" role="alert"><?=e($error)?></p><?php endif; ?>

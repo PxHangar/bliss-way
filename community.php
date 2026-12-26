@@ -1,238 +1,188 @@
 <?php
 if (!defined('BLISS_ENTRY')) { http_response_code(404); exit; }
+require __DIR__.'/community-ui.php';
 
-function forumUrl(array $params = []): string {
-    return '?' . http_build_query(['p'=>'forum'] + $params);
-}
-function whenPosted(?string $date): string {
-    return $date ? date('d/m/Y · H:i', strtotime($date)) : '—';
-}
-function authorLabel(array $author): void { ?>
-    <span class="byline">
-        <span class="avatar" aria-hidden="true"><?=e(strtoupper(substr($author['name'], 0, 1)))?></span>
-        <span><?=e($author['name'])?><?=staffBadge($author['role'])?></span>
-    </span>
-<?php }
-function pageLinks(int $current, int $pages, array $params, string $anchor): void {
-    if ($pages <= 1) return; ?>
-    <nav class="pages" aria-label="Pagine">
-        <?php if ($current > 1): ?>
-            <a class="outline" href="?<?=e(http_build_query($params + ['pagina'=>$current-1]))?>#<?=$anchor?>">← Indietro</a>
-        <?php endif; ?>
-        <span><?=$current?> / <?=$pages?></span>
-        <?php if ($current < $pages): ?>
-            <a class="outline" href="?<?=e(http_build_query($params + ['pagina'=>$current+1]))?>#<?=$anchor?>">Avanti →</a>
-        <?php endif; ?>
-    </nav>
-<?php }
-function forumHeader(string $heading, string $description, bool $write = false): void {
-    global $uid, $db; ?>
-    <section class="forum-head">
-        <div>
-            <h1><?=e($heading)?><em>.</em></h1>
-            <p><?=e($description)?></p>
-        </div>
-        <?php if ($write): ?>
-            <a class="btn" href="#nuova"><span aria-hidden="true">＋</span> Nuova discussione</a>
-        <?php elseif (!$uid && $db): ?>
-            <a class="btn" href="?p=login">Accedi per partecipare <span class="arrow ne" aria-hidden="true"></span></a>
-        <?php endif; ?>
-    </section>
-<?php }
-
-$intro = 'Fai una domanda o racconta la tua esperienza di meditazione.';
-if (!$db) {
-    forumHeader('Community', $intro); ?>
+if (!$db): ?>
+    <h1 class="portal-title">Community<span>.</span></h1>
     <p class="notice" role="status">Discussioni temporaneamente non disponibili. Riprova più tardi.</p>
     <a class="text-link" href="?p=practice">Vai alla meditazione <span class="arrow" aria-hidden="true"></span></a>
     <?php return;
-}
-$perPage = 15;
-$requested = max(1, (int)($_GET['pagina'] ?? 1));
-if ($page === 'topic'):
-    $board = topicBoard($id);
-    $topic = canRead($board) ? q('SELECT t.*,u.name,u.role FROM topics t JOIN users u ON u.id=t.user_id WHERE t.id=?', [$id])->fetch() : false;
-    if (!$topic || ($topic['hidden'] && !$staff)): ?>
-        <h1>Discussione non disponibile</h1><a href="?p=forum">Torna alla community</a>
-        <?php return;
-    endif;
-    $canReply = canPost($board) && !$topic['closed'] && !$topic['hidden'];
-    $where = 'r.topic_id=?' . ($staff ? '' : ' AND r.hidden=0');
-    $count = (int)q("SELECT COUNT(*) FROM replies r WHERE $where", [$id])->fetchColumn();
-    $pages = max(1, (int)ceil($count / $perPage));
-    $current = ($_GET['pagina'] ?? '') === 'ultima' ? $pages : min($pages, $requested);
-    $offset = ($current-1)*$perPage;
-    $replies = q("SELECT r.*,u.name,u.role FROM replies r JOIN users u ON u.id=r.user_id WHERE $where ORDER BY r.id LIMIT $perPage OFFSET $offset", [$id])->fetchAll();
-    ?>
-    <section class="thread">
-        <a class="text-link" href="<?=e(forumUrl(['board'=>$board['name']]))?>">← <?=e($board['name'])?></a>
-        <h1><?=e($topic['title'])?></h1>
-        <?php if ($topic['hidden']): ?><p class="notice">Discussione nascosta</p><?php endif; ?>
-        <article class="post original">
-            <div class="meta"><?php authorLabel($topic); ?><small><?=e(whenPosted($topic['created_at']))?></small></div>
-            <p class="body"><?=e($topic['body'])?></p>
-        </article>
-        <div class="thread-tools" id="risposte">
-            <h2><?=$count?> <?=$count===1?'risposta':'risposte'?></h2>
-            <?php if ($canReply): ?><a href="#rispondi" class="btn">Rispondi ↓</a>
-            <?php elseif ($topic['closed'] || !$board['active']): ?><span class="tag">Sola lettura</span>
-            <?php elseif (!$uid): ?><a href="?p=login&amp;next=topic&amp;id=<?=$id?>">Accedi per partecipare</a><?php endif; ?>
-        </div>
-        <?php foreach ($replies as $reply): ?>
-            <article class="post" id="risposta-<?=(int)$reply['id']?>">
-                <div class="meta"><?php authorLabel($reply); ?><small><?=e(whenPosted($reply['created_at']))?></small></div>
-                <?php if ($reply['hidden']): ?><small>Risposta nascosta</small><?php endif; ?>
-                <p class="body"><?=e($reply['body'])?></p>
-                <?php if ($staff): ?>
-                    <form class="inline" method="post"><?php csrf(); ?>
-                        <input type="hidden" name="target" value="<?=(int)$reply['id']?>">
-                        <button class="outline" name="action" value="admin_reply_hide"><?=$reply['hidden']?'Mostra risposta':'Nascondi risposta'?></button>
-                    </form>
-                <?php endif; ?>
-            </article>
-        <?php endforeach; ?>
-        <?php pageLinks($current,$pages,['p'=>'topic','id'=>$id],'risposte'); ?>
-        <?php if ($canReply): ?>
-            <form method="post" id="rispondi"><?php csrf(); ?>
-                <label>La tua risposta<textarea name="body" required maxlength="12000"><?=e($_POST['body']??'')?></textarea></label>
-                <button name="action" value="reply">Pubblica risposta <span class="arrow" aria-hidden="true"></span></button>
-            </form>
-        <?php endif; ?>
-        <?php if ($uid && !$topic['hidden']): ?>
-            <?php if (isset($_GET['reported'])): ?><p class="notice" role="status">Segnalazione inviata.</p><?php endif; ?>
-            <details <?=($_POST['action']??'')==='report'?'open':''?>>
-                <summary>Segnala discussione</summary>
-                <form method="post"><?php csrf(); ?>
-                    <label>Motivo<textarea name="reason" maxlength="500" required><?=e($_POST['reason']??'')?></textarea></label>
-                    <button class="outline" name="action" value="report">Invia segnalazione</button>
-                </form>
-            </details>
-        <?php endif; ?>
-    </section>
-    <?php return;
 endif;
 
+$perPage = 15;
+$requested = max(1, (int)($_GET['pagina'] ?? 1));
 $boards = array_values(array_filter(q('SELECT * FROM boards ORDER BY sort_order,id')->fetchAll(), 'canRead'));
+$byName = array_column($boards, null, 'name');
+$areas = [];
+foreach ($boards as $b) $areas[$b['area']][] = $b;
+
+if ($page==='topic') {
+    require __DIR__.'/community-topic.php';
+    return;
+}
+
 $filter = is_string($_GET['board']??null) ? $_GET['board'] : '';
-$selected = $filter !== '' ? boardFor($filter) : null;
-if ($filter !== '' && !canRead($selected)): ?>
+$selected = $filter!=='' ? ($byName[$filter]??null) : null;
+$area = !$selected && is_string($_GET['area']??null) ? $_GET['area'] : '';
+if (($filter!=='' && !$selected) || ($area!=='' && !isset($areas[$area]))): ?>
     <h1>Spazio non disponibile</h1><a href="?p=forum">Torna alla community</a>
     <?php return;
 endif;
-$spaces = !$selected && ($_GET['vista']??'') === 'spazi';
-$search = is_string($_GET['q']??null) ? trim($_GET['q']) : '';
-$scope = $selected ? [$selected] : $boards;
-$writable = array_filter($scope, 'canPost');
-$params = $selected ? ['board'=>$selected['name']] : ($spaces ? ['vista'=>'spazi'] : []);
-forumHeader($selected['name']??'Community', $selected['description']??$intro, (bool)$writable);
-if ($selected && !$selected['active']): ?><p class="notice">Spazio archiviato. Puoi leggere le discussioni esistenti.</p><?php endif; ?>
 
-<div class="forum-bar" id="elenco">
-    <nav aria-label="Viste della community">
-        <?php if ($selected): ?><a href="?p=forum&amp;vista=spazi#elenco">← Tutti gli spazi</a><?php endif; ?>
-        <a href="<?=e(forumUrl($selected ? $params : []))?>#elenco" <?=$spaces?'':'aria-current="page"'?>>Discussioni</a>
-        <?php if (!$selected): ?>
-            <a href="?p=forum&amp;vista=spazi#elenco" <?=$spaces?'aria-current="page"':''?>>Spazi <span><?=count($boards)?></span></a>
-        <?php endif; ?>
-    </nav>
-    <form method="get" action="#elenco" role="search">
-        <input type="hidden" name="p" value="forum">
-        <?php foreach ($params as $key=>$value): ?><input type="hidden" name="<?=$key?>" value="<?=e($value)?>"><?php endforeach; ?>
-        <label for="query" class="sr-only"><?=$spaces?'Cerca uno spazio':'Cerca per titolo, autore o spazio'?></label>
-        <input id="query" type="search" name="q" value="<?=e($search)?>" maxlength="100" placeholder="<?=$spaces?'Cerca uno spazio':'Titolo, autore o spazio'?>">
-        <button type="submit" aria-label="Cerca"></button>
-    </form>
-</div>
-<?php if ($search !== ''): ?>
-    <p class="search-term">Risultati per “<?=e($search)?>” <a href="<?=e(forumUrl($params))?>#elenco">Cancella ricerca</a></p>
-<?php endif; ?>
-<?php
+$spaces = !$selected && ($_GET['vista']??'')==='spazi';
+$mine = $uid && !$selected && $area==='' && ($_GET['vista']??'')==='mie';
+$search = is_string($_GET['q']??null) ? trim($_GET['q']) : '';
+$tabs = ['recenti'=>'Recenti','discusse'=>'Più discusse','aperte'=>'Senza risposta'];
+$order = is_string($_GET['ordine']??null) && isset($tabs[$_GET['ordine']]) ? $_GET['ordine'] : 'recenti';
+$scope = $selected ? [$selected] : ($area!=='' ? $areas[$area] : $boards);
+$writable = array_filter($scope, 'canPost');
+$params = $selected ? ['board'=>$filter] : ($spaces ? ['vista'=>'spazi'] : ($mine ? ['vista'=>'mie'] : []));
+if ($area!=='') $params['area'] = $area;
+$searchParams = $params;
+if (!$spaces && $order!=='recenti') $searchParams['ordine']=$order;
+if ($search!=='') $params['q']=$search;
 $names = array_column($scope, 'name');
 $marks = implode(',',array_fill(0,count($names),'?'));
-if ($spaces):
-    $areas = $stats = $mods = [];
-    if ($names) {
-        $totals = q("SELECT t.category, COUNT(DISTINCT t.id) AS topics, COUNT(r.id) AS replies,
-                     GREATEST(MAX(t.created_at),COALESCE(MAX(r.created_at),MAX(t.created_at))) AS latest
-                     FROM topics t LEFT JOIN replies r ON r.topic_id=t.id AND r.hidden=0
-                     WHERE t.hidden=0 AND t.category IN ($marks) GROUP BY t.category", $names)->fetchAll();
-        $stats = array_column($totals, null, 'category');
-        $moderators = q("SELECT m.board_id,u.name FROM board_moderators m
-                         JOIN users u ON u.id=m.user_id JOIN boards b ON b.id=m.board_id
-                         WHERE u.role IN ('moderator','admin','founder') AND u.suspended=0 AND b.name IN ($marks)
-                         ORDER BY u.name", $names)->fetchAll();
-        foreach ($moderators as $m) $mods[$m['board_id']][] = $m['name'];
-        $matches = $search === '' ? $boards : q("SELECT * FROM boards WHERE name IN ($marks)
-            AND LOCATE(?,CONCAT_WS(' ',name,area,description))>0 ORDER BY sort_order,id", [...$names,$search])->fetchAll();
-        foreach ($matches as $b) {
-            if (canRead($b)) $areas[$b['area']][] = $b;
-        }
+$stats = $voices = $mods = $directory = $topics = [];
+$total = 0;
+
+if ($names && !$selected) {
+    $totals = q("SELECT b.name AS category, COUNT(DISTINCT t.id) AS topics, COUNT(r.id) AS replies,
+                 GREATEST(MAX(t.created_at),COALESCE(MAX(r.created_at),MAX(t.created_at))) AS latest
+                 FROM topics t JOIN boards b ON b.name=t.category LEFT JOIN replies r ON r.topic_id=t.id AND r.hidden=0
+                 WHERE t.hidden=0 AND t.category IN ($marks) GROUP BY b.name
+                 ORDER BY latest DESC, b.name".($spaces?'':' LIMIT 5'), $names)->fetchAll();
+    $stats = array_column($totals, null, 'category');
+}
+
+if ($names && $spaces) {
+    $moderators = q("SELECT m.board_id,u.name FROM board_moderators m
+                     JOIN users u ON u.id=m.user_id JOIN boards b ON b.id=m.board_id
+                     WHERE u.role IN ('moderator','admin','founder') AND u.suspended=0 AND b.name IN ($marks)
+                     ORDER BY u.name", $names)->fetchAll();
+    foreach ($moderators as $m) $mods[$m['board_id']][] = $m['name'];
+    $matches = $search === '' ? $scope : q("SELECT * FROM boards WHERE name IN ($marks)
+        AND LOCATE(?,CONCAT_WS(' ',name,area,description))>0 ORDER BY sort_order,id", [...$names,$search])->fetchAll();
+    foreach ($matches as $b) {
+        if (canRead($b)) $directory[$b['area']][] = $b;
     }
-    foreach ($areas as $area=>$items): ?>
-        <section class="boardgroup">
-            <h2><?=e($area)?></h2>
-            <div class="boardgrid">
-                <?php foreach ($items as $b): $row=$stats[$b['name']]??[]; ?>
-                    <a class="boardcard" href="<?=e(forumUrl(['board'=>$b['name']]))?>">
-                        <span class="boardicon" aria-hidden="true"><?=e($b['icon'])?></span>
-                        <span class="arrow ne" aria-hidden="true"></span>
-                        <h3><?=e($b['name'])?></h3>
-                        <p><?=e($b['description'])?></p>
-                        <?php if (!$b['active']): ?><small>Archivio</small><?php endif; ?>
-                        <?php if (!empty($mods[$b['id']])): ?><small>Referenti · <?=e(implode(', ', $mods[$b['id']]))?></small><?php endif; ?>
-                        <small>Discussioni <?=e($row['topics']??0)?> · Risposte <?=e($row['replies']??0)?></small>
-                        <?php if (!empty($row['latest'])): ?><small>Ultima attività · <?=e(whenPosted($row['latest']))?></small><?php endif; ?>
-                    </a>
-                <?php endforeach; ?>
+} elseif ($names) {
+    // Keep moderated replies out of previews, counts and personal activity.
+    $from = 'FROM topics t JOIN users u ON u.id=t.user_id JOIN boards b ON b.name=t.category';
+    $where = "WHERE t.hidden=0 AND t.category IN ($marks)";
+    $args = $names;
+    $unanswered = 't.closed=0 AND b.active=1 AND NOT EXISTS
+                   (SELECT 1 FROM replies r WHERE r.topic_id=t.id AND r.hidden=0)';
+    if (!$staff) $unanswered .= " AND b.post_access='member'";
+    $voices = q("SELECT t.id,t.title,u.name $from $where AND $unanswered AND t.user_id<>?
+                 ORDER BY t.created_at DESC,t.id DESC LIMIT 5",[...$names,$uid])->fetchAll();
+    if ($order==='aperte') $where .= " AND $unanswered";
+    if ($mine) {
+        $where .= ' AND (t.user_id=? OR EXISTS
+                   (SELECT 1 FROM replies r WHERE r.topic_id=t.id AND r.user_id=? AND r.hidden=0))';
+        array_push($args,$uid,$uid);
+    }
+    if ($search!=='') {
+        $where .= " AND LOCATE(?,CONCAT_WS(' ',t.title,t.body,u.name,t.category))>0";
+        $args[] = $search;
+    }
+    $total = (int)q("SELECT COUNT(*) $from $where",$args)->fetchColumn();
+    $pages = max(1,(int)ceil($total/$perPage));
+    $current = min($pages,$requested);
+    $offset = ($current-1)*$perPage;
+    $sort = $order==='discusse' ? 'replies DESC' : 't.pinned DESC';
+    $topics = q("SELECT t.id,t.user_id,t.title,t.created_at,t.pinned,t.closed,b.name AS category,u.name,u.role,
+        SUBSTR(t.body,1,300) AS preview,
+        (SELECT COUNT(*) FROM replies r WHERE r.topic_id=t.id AND r.hidden=0) AS replies,
+        COALESCE(lr.created_at,t.created_at) AS latest, lr.id AS last_id,
+        SUBSTR(lr.body,1,350) AS last_body, lu.name AS last_author
+        $from LEFT JOIN replies lr ON lr.id=(SELECT MAX(r.id) FROM replies r WHERE r.topic_id=t.id AND r.hidden=0)
+        LEFT JOIN users lu ON lu.id=lr.user_id
+        $where ORDER BY $sort,latest DESC,t.id DESC LIMIT $perPage OFFSET $offset",$args)->fetchAll();
+}
+
+forumHeading($searchParams, $search, (bool)$writable);
+?>
+<div class="portal <?=$spaces?'directory':(!$params && $order==='recenti' && $requested===1?'overview':'')?>">
+    <?php portalNav($spaces?'spazi':($mine?'mie':($area!==''||$selected?'':'feed')), $area); ?>
+    <div class="stream">
+        <?php if ($selected || $area!=='' || $mine): ?>
+            <div class="scope">
+                <a href="<?=$spaces?'?p=forum&amp;vista=spazi':'?p=forum'?>">← <?=$spaces?'Tutti gli spazi':'Bacheca'?></a>
+                <h2><?=e($selected['name']??($mine?'Le mie conversazioni':$area))?></h2>
+                <?php if ($selected): ?><p><?=e($selected['description'])?></p>
+                <?php elseif ($mine): ?><p>Discussioni che hai iniziato o a cui hai risposto.</p><?php endif; ?>
             </div>
-        </section>
-    <?php endforeach;
-    if (!$areas): ?><p class="empty">Nessuno spazio trovato.</p><?php endif;
-else:
-    $topics = [];
-    $total = 0;
-    if ($names) {
-        $where = "FROM topics t JOIN users u ON u.id=t.user_id WHERE t.hidden=0 AND t.category IN ($marks)";
-        $args = $names;
-        if ($search !== '') {
-            $where .= " AND LOCATE(?,CONCAT_WS(' ',t.title,u.name,t.category))>0";
-            $args[] = $search;
-        }
-        $total = (int)q("SELECT COUNT(*) $where",$args)->fetchColumn();
-        $pages = max(1,(int)ceil($total/$perPage));
-        $current = min($pages,$requested);
-        $offset = ($current-1)*$perPage;
-        $topics = q("SELECT t.id,t.title,t.pinned,t.closed,t.category,u.name,u.role,
-            (SELECT COUNT(*) FROM replies r WHERE r.topic_id=t.id AND r.hidden=0) AS replies,
-            COALESCE((SELECT MAX(r.created_at) FROM replies r WHERE r.topic_id=t.id AND r.hidden=0),t.created_at) AS latest
-            $where ORDER BY t.pinned DESC,latest DESC,t.id DESC LIMIT $perPage OFFSET $offset",$args)->fetchAll();
-    }
-    if ($topics): ?>
-        <div class="topic-head"><span>Discussioni · <?=$total?></span><span>Risposte</span><span>Ultima attività</span></div>
-        <?php foreach ($topics as $topic): ?>
-            <article class="topicrow">
-                <div>
-                    <div class="meta">
-                        <?php if ($topic['pinned']): ?><span class="tag pinned">In evidenza</span><?php endif; ?>
-                        <?php if ($topic['closed']): ?><span class="tag">Chiusa</span><?php endif; ?>
-                        <?php if (!$selected): ?><a class="category" href="<?=e(forumUrl(['board'=>$topic['category']]))?>"><?=e($topic['category'])?></a><?php endif; ?>
+        <?php endif; ?>
+        <?php if ($selected && !$selected['active']): ?><p class="notice">Spazio archiviato. Puoi leggere le discussioni esistenti.</p>
+        <?php elseif ($selected && !$staff && $selected['post_access']==='staff'): ?><p class="notice">In questo spazio può scrivere solo lo staff.</p><?php endif; ?>
+        <?php if ($search!==''): ?>
+            <p class="search-term">Risultati per “<?=e($search)?>” <a href="<?=e(forumUrl($searchParams))?>#elenco">Cancella ricerca</a></p>
+        <?php endif; ?>
+        <?php if ($spaces): ?>
+            <?php foreach ($directory as $group=>$items): ?>
+                <section class="boardgroup <?=areaTone((string)$group)?>">
+                    <h2><span class="area-mark" aria-hidden="true"></span><?=e($group)?></h2>
+                    <div class="boardgrid">
+                        <?php foreach ($items as $b): $row=$stats[$b['name']]??[]; ?>
+                            <a class="boardcard" href="<?=e(forumUrl(['board'=>$b['name']]))?>">
+                                <span class="boardicon" aria-hidden="true"><?=e($b['icon'])?></span>
+                                <span class="arrow ne" aria-hidden="true"></span>
+                                <h3><?=e($b['name'])?></h3>
+                                <p><?=e($b['description'])?></p>
+                                <?php if (!$b['active']): ?><small>Archivio</small><?php endif; ?>
+                                <?php if (!empty($mods[$b['id']])): ?><small>Referenti · <?=e(implode(', ', $mods[$b['id']]))?></small><?php endif; ?>
+                                <small>Discussioni <?=e($row['topics']??0)?> · Risposte <?=e($row['replies']??0)?></small>
+                                <?php if (!empty($row['latest'])): ?><small>Ultima attività · <?=e(whenPosted($row['latest']))?></small><?php endif; ?>
+                            </a>
+                        <?php endforeach; ?>
                     </div>
-                    <h2><a href="?p=topic&amp;id=<?=(int)$topic['id']?>"><?=e($topic['title'])?></a></h2>
-                    <?php authorLabel($topic); ?>
+                </section>
+            <?php endforeach; ?>
+            <?php if (!$directory): ?><p class="empty">Nessuno spazio trovato.</p><?php endif; ?>
+        <?php else: ?>
+            <div class="feed-tools">
+                <nav aria-label="Ordina e filtra discussioni">
+                    <?php foreach ($tabs as $key=>$label): ?>
+                        <a href="<?=e(forumUrl($key==='recenti'?$params:$params+['ordine'=>$key]))?>#elenco" <?=$order===$key?'aria-current="page"':''?>><?=$label?></a>
+                    <?php endforeach; ?>
+                </nav>
+                <button hidden type="button" class="density" aria-pressed="false" aria-label="Vista compatta" title="Vista compatta"><?php forumIcon('dense'); forumIcon('cards'); ?></button>
+            </div>
+            <?php if ($topics): ?>
+                <div class="topics">
+                    <?php foreach ($topics as $topic) topicCard($topic); ?>
                 </div>
-                <span class="reply-count"><span>Risposte </span><?=(int)$topic['replies']?></span>
-                <a class="last" href="?p=topic&amp;id=<?=(int)$topic['id']?>&amp;pagina=ultima#risposte"><span class="sr-only">Ultima attività </span><?=e(whenPosted($topic['latest']))?></a>
-            </article>
-        <?php endforeach; ?>
-        <?php pageLinks($current,$pages,['p'=>'forum','q'=>$search]+$params,'elenco'); ?>
-    <?php else: ?>
-        <div class="empty">
-            <h2><?=$search!==''?'Nessun risultato':'Nessuna discussione pubblicata'?></h2>
-            <?php if ($search!==''): ?><p>Prova con un altro titolo, autore o spazio.</p><?php endif; ?>
-            <a class="text-link" href="?p=forum&amp;vista=spazi#elenco">Esplora gli spazi <span class="arrow" aria-hidden="true"></span></a>
-        </div>
-    <?php endif;
-endif; ?>
+                <?php pageLinks($current,$pages,['p'=>'forum','ordine'=>$order]+$params,'elenco'); ?>
+            <?php else: ?>
+                <div class="empty">
+                    <h2><?=$search!==''?'Nessun risultato':($order==='aperte'?'Nessuna domanda in attesa':($mine?'Non hai ancora partecipato':'Nessuna discussione pubblicata'))?></h2>
+                    <?php if ($search!==''): ?><p>Prova con un altro titolo, autore o spazio.</p><?php endif; ?>
+                    <a class="text-link" href="?p=forum&amp;vista=spazi#elenco">Esplora gli spazi <span class="arrow" aria-hidden="true"></span></a>
+                </div>
+            <?php endif; ?>
+        <?php endif; ?>
+    </div>
+    <?php if (!$spaces): ?>
+        <aside class="rail" aria-label="Scopri la community">
+            <?php listeningPanel($voices); ?>
+            <?php if (!$selected && $stats): ?>
+                <div class="active-spaces">
+                    <h2>Spazi attivi</h2>
+                    <p>Ultima attività · Discussioni</p>
+                    <?php foreach ($stats as $name=>$row): ?>
+                        <a href="<?=e(forumUrl(['board'=>$name]))?>" class="<?=areaTone($byName[$name]['area'])?>">
+                            <span class="boardicon" aria-hidden="true"><?=e($byName[$name]['icon'])?></span>
+                            <?=e($name)?><span class="count"><?=(int)$row['topics']?></span>
+                        </a>
+                    <?php endforeach; ?>
+                    <a class="all" href="?p=forum&amp;vista=spazi">Tutti gli spazi <span class="arrow" aria-hidden="true"></span></a>
+                </div>
+            <?php endif; ?>
+        </aside>
+    <?php endif; ?>
+</div>
+
 <?php if ($writable): ?>
     <form class="compose" id="nuova" method="post" aria-labelledby="compose-title"><?php csrf(); ?>
         <h2 id="compose-title">Nuova discussione</h2>
