@@ -1,65 +1,28 @@
 'use strict';
 (() => {
-  const clock = document.getElementById('clock');
-  const start = document.getElementById('start');
-  const reset = document.getElementById('reset');
-  if (!clock || !start || !reset) return;
-
-  const duration = 20 * 60 * 1000;
-  let remaining = duration;
-  let deadline = null;
-  let interval = null;
-  const status = document.createElement('p');
-  status.setAttribute('role', 'status');
-  status.textContent = 'Sessione pronta.';
-  reset.after(status);
-  start.type = reset.type = 'button';
-
-  function render() {
-    const seconds = Math.ceil(remaining / 1000);
-    clock.textContent = String(Math.floor(seconds / 60)).padStart(2, '0')
-      + ':' + String(seconds % 60).padStart(2, '0');
-    start.textContent = deadline !== null ? 'Pausa' : remaining === 0 ? 'Ricomincia' : remaining === duration ? 'Avvia' : 'Riprendi';
+  const clock=document.getElementById('clock'), start=document.getElementById('start'), reset=document.getElementById('reset');
+  if(!clock||!start||!reset)return;
+  const choices=[...document.querySelectorAll('input[name="duration"]')], phases=document.getElementById('session-phases'), phaseLabel=document.getElementById('phase-label'), progress=document.getElementById('session-progress');
+  const plans={5:[1,1,1,2],10:[2,2,3,3],20:[3,5,5,7]};
+  const names=['Radicamento','Presenza','Osservazione','Dimorare'];
+  let minutes=20, total=1200000, remaining=total, deadline=null, interval=null;
+  const status=document.createElement('p');status.setAttribute('role','status');reset.after(status);
+  function render(){
+    const sec=Math.ceil(remaining/1000);
+    clock.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+    start.textContent=deadline!==null?'Pausa':remaining===0?'Ricomincia':remaining===total?'Avvia':'Riprendi';
+    const elapsed=total-remaining;
+    if(progress){progress.max=total/1000;progress.value=elapsed/1000;}
+    let boundary=0, current=0;for(let i=0;i<4;i++){boundary+=plans[minutes][i]*60000;if(elapsed<boundary){current=i;break;}}
+    if(phaseLabel)phaseLabel.textContent=remaining===0?'Sessione conclusa':elapsed===0&&deadline===null?'Pronto per iniziare':names[current];
+    choices.forEach(c=>c.disabled=deadline!==null||(remaining>0&&remaining<total));
   }
-
-  function stop() {
-    if (interval !== null) clearInterval(interval);
-    interval = null;
-    deadline = null;
-  }
-
-  function tick() {
-    if (deadline === null) return;
-    remaining = Math.max(0, deadline - performance.now());
-    if (remaining === 0) {
-      stop();
-      status.textContent = 'Sessione conclusa.';
-    }
-    render();
-  }
-
-  start.addEventListener('click', () => {
-    if (deadline !== null) {
-      tick();
-      if (remaining === 0) return;
-      stop();
-      status.textContent = 'Sessione in pausa.';
-    } else {
-      if (remaining === 0) remaining = duration;
-      deadline = performance.now() + remaining;
-      interval = setInterval(tick, 200);
-      status.textContent = 'Sessione in corso.';
-    }
-    render();
-  });
-
-  reset.addEventListener('click', () => {
-    stop();
-    remaining = duration;
-    status.textContent = 'Sessione pronta.';
-    render();
-  });
-
-  document.addEventListener('visibilitychange', tick);
-  render();
+  function stop(){if(interval!==null)clearInterval(interval);interval=null;deadline=null;}
+  function tick(){if(deadline===null)return;remaining=Math.max(0,deadline-performance.now());if(remaining===0){stop();status.textContent='Sessione conclusa.';}render();}
+  function configure(value){if(!plans[value])return;stop();minutes=Number(value);total=minutes*60000;remaining=total;if(phases){phases.replaceChildren(...plans[minutes].map((n,i)=>{const li=document.createElement('li');li.textContent=names[i]+' · '+n+' min';return li;}));}status.textContent='Sessione pronta.';render();}
+  choices.forEach(c=>c.addEventListener('change',()=>{if(c.checked)configure(c.value);}));
+  start.addEventListener('click',()=>{if(deadline!==null){tick();if(remaining===0)return;stop();status.textContent='Sessione in pausa.';}else{if(remaining===0)remaining=total;deadline=performance.now()+remaining;interval=setInterval(tick,200);status.textContent='Sessione in corso.';}render();});
+  reset.addEventListener('click',()=>configure(minutes));
+  document.addEventListener('visibilitychange',tick);
+  configure(choices.find(c=>c.checked)?.value||20);
 })();
