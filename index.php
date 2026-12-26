@@ -16,15 +16,21 @@ function topicBoard($id){return q('SELECT b.* FROM boards b JOIN topics t ON t.c
 if($db){try{$cats=q('SELECT name FROM boards WHERE active=1 ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);q('SELECT area,description,icon,sort_order,read_access,post_access FROM boards LIMIT 0');q('SELECT pinned FROM topics LIMIT 0');q('SELECT board_id FROM board_moderators LIMIT 0');q('SELECT role,suspended FROM users LIMIT 0');q('SELECT closed,hidden FROM topics LIMIT 0');q('SELECT hidden FROM replies LIMIT 0');q('SELECT id FROM reports LIMIT 0');q('SELECT id FROM admin_logs LIMIT 0');q('SELECT pattern FROM reserved_names LIMIT 0');q('SELECT bucket FROM auth_limits LIMIT 0');q('SELECT id FROM security_events LIMIT 0');$ready=true;if($uid){$me=q('SELECT id,name,role,suspended FROM users WHERE id=?',[$uid])->fetch();if(!$me||$me['suspended']){unset($_SESSION['uid']);$uid=0;$me=null;}else{$founder=$me['role']==='founder';$admin=$founder||$me['role']==='admin';$staff=$admin||$me['role']==='moderator';}}}catch(PDOException $x){$error='Aggiornamento database necessario: importa migration-03.sql e migration-04.sql.';$db=null;}}
 // Retain the reader's destination through sign-in using only known local routes.
 $returnPage = $_GET['next'] ?? '';
+$journalSection = in_array($_GET['sezione'] ?? '', ['nota','riflessione'], true) ? $_GET['sezione'] : '';
+$journalNext = '&next=journal'.($journalSection ? '&sezione='.$journalSection : '');
 $afterLogin = match ($returnPage) {
-    'journal' => '?p=journal',
+    'journal' => '?p=journal'.($journalSection ? '#'.$journalSection : ''),
     'topic' => '?p=topic&id='.$id,
     default => '?p=forum',
 };
 $next = match ($page) {
-    'journal' => '&next=journal',
+    'journal' => $journalNext,
     'topic' => '&next=topic&id='.$id,
-    'login', 'register' => $afterLogin === '?p=forum' ? '' : '&next='.$returnPage.($returnPage === 'topic' ? '&id='.$id : ''),
+    'login', 'register' => match ($returnPage) {
+        'journal' => $journalNext,
+        'topic' => '&next=topic&id='.$id,
+        default => '',
+    },
     default => '',
 };
 if($_SERVER['REQUEST_METHOD']==='POST'){try{if(!hash_equals($_SESSION['csrf'],(string)($_POST['csrf']??'')))throw new RuntimeException('Sessione scaduta. Riprova.');$a=$_POST['action']??'';if($a==='logout'){$_SESSION=[];session_destroy();go('?');}if(!$db)throw new RuntimeException('Database non configurato.');if($a==='register'||$a==='login'){$name=field('name',60);authLimit($a);$pw=field('password',72);if($a==='register'){if(!validRegistrationName($name)||reservedName($name,q('SELECT pattern FROM reserved_names')->fetchAll(PDO::FETCH_COLUMN))) {securityEvent('registration_name_rejected');throw new RuntimeException('Nome non consentito o riservato. Usa lettere latine, numeri, spazi, punti, trattini o underscore.');}if(!validNewPassword($pw,$name))throw new RuntimeException('Usa almeno 10 caratteri, massimo 72 byte, e una password non comune.');q('INSERT INTO users(name,password_hash) VALUES(?,?)',[$name,password_hash($pw,PASSWORD_DEFAULT)]);$new=(int)$db->lastInsertId();}else{$u=q('SELECT * FROM users WHERE name=?',[$name])->fetch();if(!$u||$u['suspended']||!password_verify($pw,$u['password_hash'])){securityEvent('login_failed');sleep(1);throw new RuntimeException('Credenziali non valide.');}$new=(int)$u['id'];}session_regenerate_id(true);$_SESSION['uid']=$new;$_SESSION['csrf']=bin2hex(random_bytes(32));go($afterLogin);}if(!$uid)throw new RuntimeException('Accedi prima di continuare.');if(str_starts_with($a,'admin_')){require __DIR__.'/admin-actions.php';}if($a==='report'){if(!canRead(topicBoard($id))||!q('SELECT id FROM topics WHERE id=? AND hidden=0',[$id])->fetchColumn())throw new RuntimeException('Discussione non disponibile.');q('INSERT INTO reports(user_id,topic_id,reason) VALUES(?,?,?)',[$uid,$id,field('reason',500)]);go('?p=topic&id='.$id.'&reported=1');}if($a==='topic'){$cat=field('category',60);if(!canPost(boardFor($cat)))throw new RuntimeException('Categoria non valida.');q('INSERT INTO topics(user_id,category,title,body) VALUES(?,?,?,?)',[$uid,$cat,field('title',180),field('body',12000)]);go('?p=topic&id='.$db->lastInsertId());}if($a==='reply'){if(!canPost(topicBoard($id))||!q('SELECT id FROM topics WHERE id=? AND closed=0 AND hidden=0',[$id])->fetchColumn())throw new RuntimeException('Discussione chiusa o non disponibile.');q('INSERT INTO replies(topic_id,user_id,body) VALUES(?,?,?)',[$id,$uid,field('body',12000)]);go('?p=topic&id='.$id.'&pagina=ultima#risposta-'.$db->lastInsertId());}if($a==='journal_reflection'||$a==='journal_review'){require __DIR__.'/journal-actions.php';}if($a==='journal'){q('INSERT INTO journal(user_id,body) VALUES(?,?)',[$uid,field('body',12000)]);go('?p=journal');}if($a==='delete_journal'){q('DELETE FROM journal WHERE id=? AND user_id=?',[(int)($_POST['entry']??0),$uid]);go('?p=journal');}}catch(PDOException $x){$error='Operazione non riuscita. Il nome potrebbe essere gia utilizzato.';}catch(RuntimeException $x){$error=$x->getMessage();}}
@@ -41,8 +47,8 @@ function navLink(string $key): void {
 }
 function brand(): void { ?>
     <a class="brand" href="?p=home" aria-label="Bliss Way, home">
-        <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
-        Bliss Way
+        <img class="mark" src="assets/symbol.svg?v=072" width="80" height="64" alt="">
+        <span>Bliss Way</span>
     </a>
 <?php } ?>
 <!doctype html>
@@ -51,13 +57,14 @@ function brand(): void { ?>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title><?=e($title)?> · Bliss Way</title>
+    <link rel="icon" type="image/svg+xml" href="assets/symbol.svg?v=072">
     <link rel="preload" href="assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="assets/style.css?v=071">
-    <link rel="stylesheet" href="assets/experience.css?v=071">
+    <link rel="stylesheet" href="assets/style.css?v=072">
+    <link rel="stylesheet" href="assets/experience.css?v=072">
     <script defer src="assets/ux.js?v=071"></script>
     <?php if ($page==='forum' || $page==='topic'): ?><link rel="stylesheet" href="assets/community.css?v=071"><?php endif; ?>
     <?php if ($page==='practice'): ?><script defer src="assets/timer.js?v=071"></script><?php endif; ?>
-    <?php if ($page==='home'): ?><script defer src="assets/pause.js?v=071"></script><?php endif; ?>
+    <?php if ($page==='home'): ?><script defer src="assets/flow.js?v=072"></script><?php endif; ?>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Vai al contenuto</a>
@@ -106,32 +113,55 @@ function brand(): void { ?>
                 <a class="outline" href="?p=practice#studio"><span class="play" aria-hidden="true"></span>Medita ora</a>
             </div>
         </div>
-        <div class="pause" aria-label="Pausa di un minuto" role="group">
-            <canvas id="flow" aria-hidden="true"></canvas>
-            <noscript><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></noscript>
-            <div class="pause-controls" hidden>
-                <button id="pause-toggle" type="button">
-                    <span class="play" aria-hidden="true"></span><span id="pause-action">Un minuto per te</span>
-                </button>
-                <span id="pause-time" role="timer" aria-label="Tempo rimanente">01:00</span>
-                <button id="pause-reset" type="button" aria-label="Azzera la pausa" hidden>↺</button>
-            </div>
-            <span class="sr-only" id="pause-status" role="status"></span>
+        <div class="sculpture" aria-hidden="true">
+            <img class="mark" src="assets/symbol.svg?v=072" width="80" height="64" alt="">
+            <canvas id="flow" width="650" height="500"></canvas>
         </div>
     </section>
     <nav class="pathways" aria-label="Spazi di Bliss Way">
-        <?php foreach ([
-            ['practice','Meditazione','Sessioni da 5, 10 o 20 minuti'],
-            ['journal','Diario personale','Scrivi una riflessione'],
-            ['forum','Community','Condividi esperienze e domande']
-        ] as [$key,$label,$description]): ?>
-            <a class="path-<?=$key?>" href="?p=<?=$key?>">
-                <span class="glyph" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <div class="path-practice">
+            <a class="path-title" href="?p=practice">
+                <svg class="glyph" viewBox="0 0 52 48" aria-hidden="true">
+                    <circle cx="26" cy="9" r="6"/>
+                    <path d="M3 19C5 32 15 43 26 43S47 32 49 19M12 19C13 26 20 34 26 34S39 26 40 19M21 19Q26 30 31 19"/>
+                </svg>
                 <span class="arrow ne" aria-hidden="true"></span>
-                <strong><?=e($label)?></strong>
-                <span><?=e($description)?></span>
+                Meditazione
             </a>
-        <?php endforeach; ?>
+            <div class="quick-links">
+                <?php foreach ([5,10,20] as $minutes): ?>
+                    <a href="?p=practice&amp;min=<?=$minutes?>#studio" aria-label="Medita per <?=$minutes?> minuti"><?=$minutes?> min</a>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <div class="path-journal">
+            <a class="path-title" href="?p=journal">
+                <svg class="glyph" viewBox="0 0 52 48" aria-hidden="true">
+                    <circle cx="39" cy="9" r="6"/>
+                    <path d="M4 23C28 23 10 5 31 5M4 33C30 33 19 15 32 15M4 43C39 43 26 23 47 23"/>
+                </svg>
+                <span class="arrow ne" aria-hidden="true"></span>
+                Diario personale
+            </a>
+            <div class="quick-links">
+                <a href="?p=journal&amp;sezione=nota#nota">Nota libera</a>
+                <a href="?p=journal&amp;sezione=riflessione#riflessione">Riflessione</a>
+            </div>
+        </div>
+        <div class="path-forum">
+            <a class="path-title" href="?p=forum">
+                <svg class="glyph" viewBox="0 0 52 48" aria-hidden="true">
+                    <circle cx="13" cy="12" r="6"/><circle cx="39" cy="12" r="6"/>
+                    <path d="M2 32Q13 14 26 32T50 32M2 32Q13 50 26 32T50 32"/>
+                </svg>
+                <span class="arrow ne" aria-hidden="true"></span>
+                Community
+            </a>
+            <div class="quick-links">
+                <a href="?p=forum#elenco">Discussioni</a>
+                <a href="?p=forum&amp;vista=spazi#elenco">Spazi</a>
+            </div>
+        </div>
     </nav>
     <section class="chapter">
         <div><small>Bliss Evolution</small><h2>90 giorni di pratica</h2></div>
@@ -163,7 +193,13 @@ function brand(): void { ?>
 <section class="manifesto-intro"><span class="eyebrow">IL SIGNIFICATO DEL CAMMINO</span><h2>Un'essenza, un percorso, una pratica.</h2><div class="manifesto-three"><article><small>01 / ESSENZA</small><h3>BLISS</h3><p>La pienezza del presente.</p></article><article><small>02 / PERCORSO</small><h3>BLISS WAY</h3><p>Il cammino di ricerca interiore.</p></article><article><small>03 / PRATICA</small><h3>BLISS Meditation</h3><p>La pratica contemplativa.</p></article></div></section>
 <section class="manifesto-principles"><span class="eyebrow">I NOSTRI PRINCIPI</span><h2>Una via senza dogmi.</h2><div class="principle-grid"><?php foreach(['Universalità'=>'Una ricerca aperta a tutti, oltre le appartenenze.','Libertà'=>'Nessuna verità imposta. Ogni idea può essere discussa.','Esperienza'=>'Osservare direttamente ciò che viviamo.','Discernimento'=>'Le esperienze soggettive non equivalgono a prove scientifiche.','Evoluzione'=>'Rimanere aperti alla revisione delle proprie idee.','Condivisione'=>'Confrontarsi nel rispetto reciproco.','Autonomia'=>'Nessun culto del maestro. Ciascuno conserva la propria libertà di giudizio.'] as $name=>$desc):?><article><h3><?=e($name)?></h3><p><?=e($desc)?></p></article><?php endforeach;?></div></section>
 <section class="manifesto-end"><small>PRESENZA · PACE · CONNESSIONE · EVOLUZIONE</small><h2>Il cammino si arricchisce insieme.</h2><div class="actions"><a class="btn" href="?p=practice">Inizia la pratica</a><a class="outline" href="?p=forum">Esplora la community</a></div></section>
-<?php elseif($page==='practice'):?><section class="practice-intro section-panorama panorama-practice"><small>BLISS WAY / PRATICA</small><h1>Bliss Meditation</h1><p>Cinque fasi, dal corpo alla vita quotidiana. Protocollo pilota 0.2, non clinicamente validato.</p></section><section id="studio" class="panel meditation-studio" aria-labelledby="studio-title"><div class="studio-copy"><small>LA TUA SESSIONE</small><h2 id="studio-title">Uno spazio per te.</h2><p>Scegli la durata. Puoi fermarti quando vuoi, soprattutto se provi disagio.</p><fieldset><legend>Durata</legend><div class="duration-options"><label><input type="radio" name="duration" value="5">5 min</label><label><input type="radio" name="duration" value="10">10 min</label><label><input type="radio" name="duration" value="20" checked>20 min</label></div></fieldset><ol class="session-phases" id="session-phases"><li>Body · Centrarsi · 3 min</li><li>Listen · Osservare · 5 min</li><li>Investigate · Comprendere · 4 min</li><li>Select · Accogliere e agire · 4 min</li><li>Sustain · Dimorare e integrare · 4 min</li></ol><p id="phase-instruction" aria-live="polite">Quando sei pronto, avvia la sessione. Puoi mantenere gli occhi aperti.</p></div><div class="studio-timer"><div class="timer-dial"><span id="phase-label">Pronto per iniziare</span><div id="clock" role="timer" aria-label="Tempo rimanente">20:00</div><small>Un momento alla volta</small></div><progress id="session-progress" max="1200" value="0" aria-label="Avanzamento della pratica"></progress><div class="actions"><button id="start" type="button">Avvia</button><button id="reset" type="button" class="outline">Azzera</button></div><noscript>Attiva JavaScript per utilizzare il timer.</noscript></div></section>
+<?php elseif ($page==='practice'):
+    $duration = match ($_GET['min'] ?? '') { '5'=>5, '10'=>10, default=>20 };
+?><section class="practice-intro section-panorama panorama-practice"><small>BLISS WAY / PRATICA</small><h1>Bliss Meditation</h1><p>Cinque fasi, dal corpo alla vita quotidiana. Protocollo pilota 0.2, non clinicamente validato.</p></section><section id="studio" class="panel meditation-studio" aria-labelledby="studio-title"><div class="studio-copy"><small>LA TUA SESSIONE</small><h2 id="studio-title">Uno spazio per te.</h2><p>Scegli la durata. Puoi fermarti quando vuoi, soprattutto se provi disagio.</p><fieldset><legend>Durata</legend><div class="duration-options">
+    <?php foreach ([5,10,20] as $minutes): ?>
+        <label><input type="radio" name="duration" value="<?=$minutes?>" <?=$duration===$minutes?'checked':''?>><?=$minutes?> min</label>
+    <?php endforeach; ?>
+</div></fieldset><ol class="session-phases" id="session-phases"><li>Body · Centrarsi</li><li>Listen · Osservare</li><li>Investigate · Comprendere</li><li>Select · Accogliere e agire</li><li>Sustain · Dimorare e integrare</li></ol><p id="phase-instruction" aria-live="polite">Quando sei pronto, avvia la sessione. Puoi mantenere gli occhi aperti.</p></div><div class="studio-timer"><div class="timer-dial"><span id="phase-label">Pronto per iniziare</span><div id="clock" role="timer" aria-label="Tempo rimanente"><?=sprintf('%02d:00',$duration)?></div><small>Un momento alla volta</small></div><progress id="session-progress" max="<?=$duration*60?>" value="0" aria-label="Avanzamento della pratica"></progress><div class="actions"><button id="start" type="button">Avvia</button><button id="reset" type="button" class="outline">Azzera</button></div><noscript>Attiva JavaScript per utilizzare il timer.</noscript></div></section>
 <section class="section"><small>PROTOCOLLO PILOTA 0.2</small><h2>Le cinque fasi della meditazione integrale</h2><div class="grid library-grid"><article><h3>Body · Centrarsi</h3><p>Siediti comodamente, occhi aperti o chiusi. Senti il contatto con la sedia e il pavimento. Lascia il respiro naturale; se concentrarti su di esso è sgradevole, osserva un oggetto o ascolta i suoni.</p></article><article><h3>Listen · Osservare</h3><p>Nota pensieri, emozioni, sensazioni e ambiente. Quando ti distrai, ritorna gentilmente. Non devi fermare la mente né distaccarti dal corpo.</p></article><article><h3>Investigate · Comprendere</h3><p>Se emerge un pensiero, riconoscilo come pensiero. Distingui quello che percepisci da quello che supponi. Non cercare ricordi dolorosi né risposte definitive sulla tua identità.</p></article><article><h3>Select · Accogliere e agire</h3><p>Lascia spazio a ciò che provi, senza obbligarti ad accettare situazioni dannose. Scegli un gesto concreto di cura, coraggio o gentilezza da compiere oggi.</p></article><article><h3>Sustain · Dimorare e integrare</h3><p>Rimani in ascolto senza cercare una sensazione speciale. Guarda intorno, muovi mani e piedi, poi torna alle attività. Ricorda l'azione scelta e verifica più tardi come è andata.</p></article></div><h3>Come praticare</h3><p>Inizia con 5 minuti al giorno per una settimana. Passa a 10 e poi, se utile e ben tollerato, a 20. Non serve aumentare la durata. Non usare apnea, iperventilazione, privazione del sonno o ricerca di stati alterati. Se avverti panico, disorientamento o disagio crescente, interrompi, orientati nell'ambiente e chiedi supporto qualificato se necessario. Non praticare mentre guidi. Non sostituisce cure mediche o psicologiche.</p><h3>La prova nella vita</h3><p>Nel diario annota la scelta concreta della quarta fase e il suo esito, compresi eventuali effetti indesiderati. Una sessione tranquilla non dimostra un cambiamento duraturo. Il protocollo integra elementi contemplativi e psicologici già esistenti; la sequenza BLISS è una proposta originale del progetto, non una tecnica di superiorità dimostrata.</p><div class="actions"><a class="btn" href="?p=evolution">Percorso Evolution</a><a class="outline" href="?p=journal">Journal</a><a class="outline" href="?p=lab">Lab</a></div></section>
 <?php elseif($page==='library'):?><section class="editorial-intro section-panorama panorama-library"><small>BLISS WAY / CONOSCENZA</small><h1>Bliss Library</h1><p>Studiare le tradizioni nel loro contesto, senza confonderne le differenze.</p></section><div class="grid library-grid"><?php foreach([["Quarta Via","Attenzione e osservazione di sé"],["Buddhismo","Sofferenza, impermanenza e pratica"],["Zen","Presenza e pratica quotidiana"],["Taoismo","Armonia e non forzatura"],["Advaita Vedānta","Indagine sulla natura del sé"],["Stoicismo","Giudizio e azione consapevole"],["Mistica cristiana","Contemplazione e interiorità"],["Sufismo","Ricerca spirituale e trasformazione"],["Psicologia","Processi mentali ed esperienza"]] as $i=>$book):?><article><small>0<?=e($i+1)?> / PERCORSO</small><h2><?=e($book[0])?></h2><p><?=e($book[1])?></p><span class="editorial-note">Percorso in preparazione</span></article><?php endforeach;?></div>
 <?php elseif($page==='evolution'):require __DIR__.'/evolution.php';?>

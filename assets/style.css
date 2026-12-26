@@ -85,14 +85,13 @@ a:hover .ne { translate: 2px -2px }
 .site-header { border-bottom: 1px solid var(--rule); position: relative; z-index: 5 }
 .header-inner, #primary-nav, .account-tools, footer .wrap, footer nav { display: flex; align-items: center }
 .header-inner { min-height: clamp(78px, 6.4vw, 102px); gap: 22px }
-.brand { display: inline-flex; align-items: center; gap: .42em; color: var(--ink); white-space: nowrap; font-size: clamp(25px, 2.1vw, 34px); letter-spacing: -.063em; font-weight: 720; line-height: 1 }
-.mark { position: relative; width: 1.4em; aspect-ratio: 1; display: inline-grid; place-items: center; color: var(--blue) }
-.mark i { position: absolute; width: 44%; height: 100%; border: .077em solid; border-radius: 50%; transform: rotate(var(--angle, 0deg)) }
-.mark i:nth-child(2) { --angle: 30deg }
-.mark i:nth-child(3) { --angle: 60deg }
-.mark i:nth-child(4) { --angle: 90deg }
-.mark i:nth-child(5) { --angle: 120deg }
-.mark i:nth-child(6) { --angle: 150deg }
+.brand {
+  display: inline-flex; align-items: center; gap: .3em; color: var(--ink); white-space: nowrap;
+  font-size: clamp(28px, 2.43vw, 40px); letter-spacing: -.072em; font-weight: 735; line-height: 1;
+}
+.mark { display: block; flex: none; width: 1.86em; height: 1.49em; color: var(--blue) }
+.brand .mark { transition: transform .35s ease }
+.brand:hover .mark { transform: translateY(-2px) rotate(-5deg) }
 #primary-nav { margin-left: auto; gap: clamp(18px, 2.1vw, 36px); font-weight: 520; font-size: clamp(14px, 1.06vw, 17px); letter-spacing: -.018em }
 #primary-nav a, .more-nav summary { display: inline-flex; align-items: center; min-height: 44px; line-height: 1.2 }
 #primary-nav > [aria-current]::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 7px }
@@ -191,6 +190,8 @@ details p { margin-top: 1rem }
 }
 @media (max-width: 620px) {
   :root { --radius: 16px }
+  .site-header .brand { font-size: clamp(23px, 6.9vw, 29px) }
+  .menu-toggle { padding-inline: 14px }
   main { padding-top: 18px }
   .editgrid { grid-template-columns: 1fr }
   .account-tools { justify-content: space-between }

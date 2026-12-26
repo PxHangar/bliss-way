@@ -11,34 +11,48 @@
 .hero h1 em { font-style: normal; color: var(--blue) }
 .hero p { max-width: 39ch; font-size: clamp(18px, 1.43vw, 23px); letter-spacing: -.024em; line-height: 1.5; margin-bottom: 1.65em }
 .hero .actions :is(.btn,.outline) { min-height: 55px; padding: 14px 26px; font-size: clamp(16px, 1.18vw, 19px); gap: 16px }
-.pause { position: relative; display: grid; justify-items: center; align-content: center; overflow: visible }
-#flow { display: block; width: 100%; aspect-ratio: 1.42; height: auto }
-.pause noscript { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15vw }
-.pause-controls { display: flex; align-items: center; margin-top: 12px; padding-inline: 5px 16px; border: 1px solid #ced0d5; border-radius: 50px; background: #ffffff70 }
-.pause-controls button { background: transparent; padding: 0 14px; min-height: 44px; font-size: .92rem; color: var(--ink); gap: 11px }
-.pause-controls button:hover, .pause-controls .play { color: var(--blue) }
-.pause-controls .playing .play { width: .68em; height: .85em; border: 0; border-inline: .22em solid }
-#pause-time { font: .85rem var(--mono); color: var(--muted); padding-left: 14px; border-left: 1px solid #b7b9bf }
-#pause-reset { font-size: 1.3rem; padding: 0; width: 44px; margin-right: -12px }
-.pathways { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap) }
-.pathways a { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: clamp(22px, 2.3vw, 36px); border-radius: var(--radius); transition: border-radius .25s, color .2s }
-.pathways a:hover { color: var(--ink); border-radius: 40px }
-.path-practice { background: var(--lilac) }
-.path-journal { background: var(--lime) }
-.path-forum { background: var(--sky) }
-.pathways .arrow { align-self: start; width: 1.3em; height: 1.3em; font-size: 1.3rem }
-.pathways strong, .pathways strong + span { grid-column: 1/-1 }
-.pathways strong { font-size: clamp(28px, 2.5vw, 44px); font-weight: 535; letter-spacing: -.055em; margin: clamp(24px, 2.6vw, 48px) 0 8px }
-.pathways strong + span { color: #333637; font-size: clamp(15px, 1.16vw, 19px); letter-spacing: -.02em }
-.glyph { width: 50px; height: 50px; position: relative; display: grid; place-items: center; transition: transform .45s }
-.glyph i { border: 2px solid; position: absolute; border-radius: 100%; width: 100%; height: 49%; transform: rotate(calc(var(--i, 0) * 36deg)) }
-.glyph i:nth-child(2) { --i: 1 }
-.glyph i:nth-child(3) { --i: 2 }
-.glyph i:nth-child(4) { --i: 3 }
-.glyph i:nth-child(5) { --i: 4 }
-.path-journal .glyph i { width: 70%; height: 68%; border-radius: 3px; transform: translate(calc((var(--i, 0) - 2) * 4px),calc((2 - var(--i, 0)) * 4px)) skewY(-12deg) }
-.path-forum .glyph i { width: 65%; height: 74%; transform: translateX(calc((var(--i, 0) - 2) * 5px)) rotate(32deg) }
-.pathways a:hover .glyph { transform: rotate(30deg) }
+.sculpture { display: grid; place-items: center; aspect-ratio: 1.3; width: 100%; isolation: isolate }
+.sculpture > * { grid-area: 1 / 1 }
+.sculpture .mark { width: 70%; height: auto }
+.sculpture.drawn .mark { visibility: hidden }
+#flow { display: block; width: 100%; min-width: 0; height: auto; aspect-ratio: 1.3 }
+.pathways { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--gap) }
+.pathways > div {
+  padding: clamp(20px, 2vw, 36px);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: var(--tint);
+  border-radius: var(--radius);
+  transition: background-color .3s;
+}
+.path-practice { --tint: #e2e0ff; --active: #cdc9ff }
+.path-journal { --tint: #e6f69d; --active: #d7f05d }
+.path-forum { --tint: #ccebf9; --active: #ace0fa }
+.pathways > div:is(:hover, :focus-within) { background: var(--active) }
+.path-title {
+  color: var(--ink);
+  font-size: clamp(25px, 2.45vw, 42px);
+  font-weight: 535;
+  letter-spacing: -.055em;
+  line-height: 1.07;
+}
+.path-title::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius) }
+.path-title:hover { color: var(--ink) }
+.path-title .arrow { position: absolute; right: 1.25em; top: 1.25em; font-size: clamp(19px, 1.65vw, 26px) }
+.glyph { display: block; width: clamp(42px, 3.45vw, 54px); margin-bottom: clamp(22px, 2vw, 40px); overflow: visible }
+.glyph path { stroke: currentColor; fill: none; stroke-width: 3.4; stroke-linecap: round }
+.glyph circle { fill: currentColor; transition: translate .35s ease }
+.pathways > div:is(:hover, :focus-within) .glyph circle { translate: 0 -4px }
+.quick-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 18px }
+.quick-links a {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  font-size: clamp(14px, 1.02vw, 17px); line-height: 1.2; font-weight: 540;
+  min-height: 40px; padding: 8px clamp(11px, 1vw, 17px);
+  background: #ffffff70; border-radius: 32px;
+  transition: color .18s, background-color .18s;
+}
+.quick-links a:is(:hover,:focus-visible) { background: var(--ink); color: white }
 .chapter { display: grid; grid-template-columns: 1fr 1fr; gap: 4vw; margin-top: clamp(40px, 5vw, 80px); border-top: 1px solid var(--rule); padding-top: clamp(32px, 5vw, 80px) }
 .chapter h2 { margin: 0 }
 .chapter p { font-size: clamp(18px, 1.4vw, 22px); line-height: 1.55; letter-spacing: -.018em }
@@ -47,6 +61,12 @@
 .index-links a, .chapter summary { font-size: clamp(20px, 1.65vw, 28px); letter-spacing: -.035em; font-weight: 500 }
 .index-links a:first-child, .chapter details:first-child { padding-top: 0 }
 
+@media (min-width: 761px) and (max-width: 990px) {
+  .pathways > div { padding: 16px }
+  .path-title { font-size: 2.62vw }
+  .quick-links { gap: 4px }
+  .quick-links a { padding-inline: 8px; font-size: .8rem }
+}
 @media (max-width: 970px) {
   .hero { grid-template-columns: 51% 49% }
   .hero h1 { font-size: 9.8vw }
@@ -58,22 +78,25 @@
   .hero h1 { font-size: min(18.5vw, 112px); margin-bottom: .35em }
   .hero .eyebrow { font-size: clamp(9px, 2.55vw, 12px); letter-spacing: .06em; margin-bottom: 20px }
   .hero p { font-size: 1.08rem; margin-bottom: 22px }
-  .pause { width: min(100%, 430px); justify-self: center }
-  .pause-controls { margin-top: 4px }
+  .sculpture { width: min(100%, 460px); justify-self: center }
   .pathways, .chapter { grid-template-columns: 1fr; gap: 14px }
-  .pathways a { grid-template-columns: auto 1fr auto; gap: 4px 20px; padding: 24px 20px }
-  .pathways strong { font-size: 1.52rem; margin: 0 }
-  .pathways strong, .pathways strong + span { grid-column: 2 }
-  .pathways strong + span { font-size: .9rem }
-  .pathways .arrow { grid-column: 3; grid-row: 1; font-size: 1rem }
-  .glyph { grid-row: 1/3; scale: .84; margin-left: -4px }
+  .pathways > div { padding: 22px 18px 22px 80px }
+  .path-title { font-size: 1.48rem; padding-right: 1em }
+  .path-title .arrow { right: 18px; top: 24px; font-size: 17px }
+  .glyph { position: absolute; width: 41px; top: 21px; left: 18px }
+  .quick-links { padding-top: 14px }
+  .quick-links a { min-height: 42px }
   .chapter { gap: 28px }
 }
 @media (max-width: 385px) {
   .hero .actions { gap: 8px }
   .hero .actions :is(.btn,.outline) { padding: 12px; font-size: .86rem; gap: 8px }
-  .pathways a { gap: 6px 10px; padding-inline: 14px }
-  .pathways strong { font-size: 1.3rem }
+  .pathways > div { padding: 18px 12px 18px 60px }
+  .path-title { font-size: 1.26rem }
+  .path-title .arrow { right: 14px; top: 20px }
+  .glyph { left: 15px; width: 32px; top: 16px }
+  .quick-links { gap: 4px }
+  .quick-links a { font-size: .82rem; padding-inline: 9px }
 }
 
 /* Reading, reflection and practice */
