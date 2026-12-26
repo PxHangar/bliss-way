@@ -1,7 +1,7 @@
 <?php
 if (!defined('BLISS_ENTRY')) { http_response_code(403); exit; }
 ?>
-<section class="editorial-intro">
+<section class="editorial-intro section-panorama panorama-evolution">
   <small>BLISS WAY / EVOLUTION · VERSIONE 0.1</small>
   <h1>Bliss Evolution</h1>
   <p>Una disciplina integrata per vivere con maggiore presenza, libertà interiore, equilibrio e responsabilità. Non una nuova fede, ma un metodo aperto, praticabile e correggibile.</p>

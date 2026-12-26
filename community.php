@@ -1,5 +1,5 @@
 <?php if(!defined('BLISS_ENTRY')){http_response_code(404);exit;} ?>
-<section class="communityhero"><small>CONNESSIONE · RICERCA · CONDIVISIONE</small><h1>Bliss Community</h1><p>Un luogo di confronto rispettoso, senza dogmi. Condividi esperienze, domande e osservazioni; distingui testimonianze e prove.</p><?php if(!$uid):?><a class="btn" href="?p=register">Entra nella community</a> <a class="outline" href="?p=login">Accedi</a><?php endif;?></section>
+<section class="communityhero section-panorama panorama-forum"><small>CONNESSIONE · RICERCA · CONDIVISIONE</small><h1>Bliss Community</h1><p>Un luogo di confronto rispettoso, senza dogmi. Condividi esperienze, domande e osservazioni; distingui testimonianze e prove.</p><?php if(!$uid):?><a class="btn" href="?p=register">Entra nella community</a> <a class="outline" href="?p=login">Accedi</a><?php endif;?></section>
 <?php if(!$db):?><p class="notice">Database non disponibile.</p><?php else:
 $boards=array_values(array_filter(q("SELECT * FROM boards ORDER BY sort_order,id")->fetchAll(),'canRead'));
 $filter=(string)($_GET['board']??'');$selected=$filter!==''?boardFor($filter):null;

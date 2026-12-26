@@ -1,4 +1,4 @@
 Options -Indexes
-<FilesMatch "^(config.*\.php|.*\.sql|README.*\.(md|txt)|security\.php|admin-actions\.php|admin\.php|admin-boards\.php|community\.php|.*\.bak|.*\.2php)$">
+<FilesMatch "^(config.*\.php|.*\.sql|README.*\.(md|txt)|security\.php|admin-actions\.php|admin\.php|admin-boards\.php|community\.php|evolution\.php|journal\.php|journal-actions\.php|.*\.bak|.*\.2php)$">
 Require all denied
 </FilesMatch>
