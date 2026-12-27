@@ -6,8 +6,6 @@ permissions:
   contents: read
 jobs:
   verify:
-    outputs:
-      summary: ${{ steps.types.outputs.summary }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -35,8 +33,6 @@ jobs:
       - run: npm run build
       - run: npm test --if-present
   database:
-    outputs:
-      summary: ${{ steps.browser.outputs.summary }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -87,13 +83,10 @@ jobs:
             echo "summary=$(grep '^::error::' "$RUNNER_TEMP/browser" | head -1 | cut -c10-340)" >> "$GITHUB_OUTPUT"
             exit 1
           }
+      - name: Check legacy CSV dry run and import
+        run: |
+          source "$RUNNER_TEMP/local.env"
+          TEST_DB_URL="$DB_URL" node tests/import.mjs
       - name: "Browser issue · ${{ steps.browser.outputs.summary }}"
         if: failure()
         run: exit 1
-  diagnostics:
-    if: failure()
-    needs: [verify, database]
-    runs-on: ubuntu-latest
-    name: "Check failures · ${{ needs.verify.outputs.summary }} ${{ needs.database.outputs.summary }}"
-    steps:
-      - run: echo "Review the failing checks in this run."

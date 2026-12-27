@@ -47,7 +47,7 @@ async function account(user,signup=true){
   await page.locator('.portal').waitFor()
 }
 try {
-  const guest=await fresh(375)
+  await fresh(375)
   stage='mobile navigation, flow, reduced motion'
   await visit('home')
   await page.locator('.sculpture.drawn').waitFor()
@@ -142,6 +142,16 @@ try {
   await visit('forum&vista=mie')
   await page.locator('.topicrow').filter({hasText:'Titolo '+suffix}).waitFor()
 
+  stage='reply permalinks and pagination'
+  const replyId=sql("insert into replies(topic_id,user_id,body) select "+id+",id,'Pagina '||n from profiles cross join generate_series(1,16) n where name='"+users[0].name+"' order by n returning id")
+    .split('\n').filter(x=>/^\d+$/.test(x)).at(-1)
+  await visit('topic&id='+id+'&risposta='+replyId+'#risposta-'+replyId)
+  await see('Pagina 16')
+  await see('2 / 2')
+  await page.getByText('← Indietro').click()
+  await see('La risposta di prova')
+  await page.getByText('Vai all’ultima risposta ↓').click()
+  await see('Pagina 16')
   stage='founder and moderation'
   sql("update profiles set role='founder' where name='"+users[0].name+"'")
   page=first
@@ -151,14 +161,15 @@ try {
   await button('Segna risolta').first().click()
   await page.locator('article').filter({hasText:'Risolta'}).waitFor()
   await page.goto(thread)
-  await button('Nascondi risposta').click()
+  await page.locator('.post').filter({hasText:'La risposta di prova'}).getByText('Nascondi risposta').click()
   await see('Risposta nascosta')
   await button('Chiudi').click()
   await see('Sola lettura')
   page=second
   await page.goto(thread)
   await see('Sola lettura')
-  assert.equal(await page.locator('.post:not(.original)').count(),0)
+  assert.equal(await page.locator('.post:not(.original)').count(),15)
+  assert.equal(await page.getByText('La risposta di prova').count(),0)
   page=first
   stage='board creation, assignments and archive'
   await visit('admin&tab=boards')
@@ -170,6 +181,13 @@ try {
   await see('Prova '+suffix)
   await visit('forum&vista=spazi')
   await see('Referenti · '+users[0].name)
+  await visit('admin&tab=boards')
+  const board=page.locator('.boardedit').filter({hasText:'Prova '+suffix}).first()
+  await board.locator('summary').click()
+  await board.getByText('Archivia',{exact:true}).click()
+  await board.getByText('Riattiva').waitFor()
+  await visit('forum&board='+encodeURIComponent('Prova '+suffix))
+  await see('Spazio archiviato. Puoi leggere le discussioni esistenti.')
   stage='role, suspension and audit'
   await visit('admin&tab=users')
   const row=page.locator('article.manage').filter({hasText:users[1].name})

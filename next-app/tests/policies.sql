@@ -53,6 +53,8 @@ insert into reports(topic_id,reason) values(500,'Review');
 select pg_temp.check_ok((select count(*)=0 from reports),'reports private');
 select pg_temp.check_ok((select count(*)=0 from admin_users()),'directory private');
 select pg_temp.check_ok((select count(*)=0 from admin_logs),'logs private');
+select pg_temp.denied('select * from security_history()');
+select pg_temp.denied('select eligible_moderator(auth.uid())');
 
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000005',true);
 update journal set body='Not mine';
@@ -100,8 +102,11 @@ select pg_temp.check_ok(exists(select from reserved_names where pattern='custom'
 select change_reserved('custom',false);
 select pg_temp.denied($$select change_reserved('admin',false)$$);
 select pg_temp.check_ok(exists(select from security_events),'security events');
+select pg_temp.check_ok(exists(select from security_history()),'founder events');
 select moderate('board_toggle',1);
 select pg_temp.denied($$insert into topics(board_id,title,body) values(1,'X','Y')$$);
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',true);
 select pg_temp.check_ok((select body='Secret' from journal),'preserved after restore');
+insert into topics(board_id,title,body) select 2,'Topic '||n,'Test' from generate_series(1,8) n;
+select pg_temp.denied($q$insert into topics(board_id,title,body) values(2,'Too many','Test')$q$);
 rollback;

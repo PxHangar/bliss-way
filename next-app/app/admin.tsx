@@ -4,7 +4,7 @@ import {TopicTools,type TopicState} from './thread'
 
 type Report={id:number;topic_id:number;topics:{title:string};reason:string;created_at:string;resolved:boolean}
 type Audit={id:number;action:string;actor_id:string;target:string;created_at:string}
-type SecurityEvent={id:number;created_at:string;event:string}
+type SecurityEvent={id:string;created_at:string;event:string}
 type Pattern={pattern:string;permanent:boolean}
 type Refresh={reload:()=>void}
 const labels={users:'Utenti',boards:'Board',topics:'Discussioni',reports:'Segnalazioni',logs:'Registro',security:'Sicurezza'}
@@ -48,7 +48,7 @@ async function loadTab(tab:string,page:number){
       break
     case 'security':
       result.patterns=rows(await db().from('reserved_names').select('*',{count:'exact'}).order('pattern').range(start,end))
-      result.events=rows(await db().from('security_events').select('*',{count:'exact'}).order('id',{ascending:false}).range(start,end))
+      result.events=rows(await db().rpc('security_history',{}, {count:'exact'}).order('created_at',{ascending:false}).order('id').range(start,end))
   }
   return result
 }
