@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="440" viewBox="0 0 640 440" role="img" aria-labelledby="title desc">
+  <title id="title">Paesaggio contemplativo Bliss Way</title>
+  <desc id="desc">Sole dorato e morbide colline sovrapposte in tonalita verde salvia e avorio.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0%" stop-color="#f5f2e9"/>
+      <stop offset="100%" stop-color="#e1e8df"/>
+    </linearGradient>
+    <clipPath id="land"><rect x="10" y="10" width="620" height="420" rx="24"/></clipPath>
+  </defs>
+  <g clip-path="url(#land)">
+    <rect x="10" y="10" width="620" height="420" fill="url(#sky)"/>
+    <circle cx="414" cy="134" r="63" fill="#d9ba84" opacity=".8"/>
+    <path d="M0 267 Q120 100 288 255 T650 210 V440 H0Z" fill="#c6d3c4"/>
+    <path d="M0 300 Q160 170 320 298 T650 247 V440 H0Z" fill="#a0b6a4"/>
+    <path d="M0 355 Q130 247 309 344 T650 300 V440 H0Z" fill="#7e9d8b"/>
+    <path d="M0 410 Q175 310 340 402 T650 350 V440 H0Z" fill="#55786b"/>
+    <path d="M0 435 Q200 378 350 435 T650 410 V440 H0Z" fill="#42665b"/>
+  </g>
+</svg>
