@@ -6,7 +6,7 @@ type Topic={id:number;board_id:number;title:string;body:string;closed:boolean;hi
 type Reply={id:number;body:string;hidden:boolean;profiles:{name:string;role:string}|null};
 type Entry={id:number;body:string;created_at:string};
 type Report={id:number;topic_id:number;reason:string;resolved:boolean};
-const pages=['Home','Manifesto','Meditation','Library','Lab','Journal','Community','Research'];
+const pages=['Home','Manifesto','Meditation','Evolution','Library','Lab','Journal','Community','Research'];
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 let db:SupabaseClient|null=null;
@@ -55,6 +55,81 @@ export default function Page(){
 <section className="manifesto-end"><small>PRESENZA · PACE · CONNESSIONE · EVOLUZIONE</small><h2>Il cammino si arricchisce insieme.</h2><div className="actions"><a className="btn" href="#" onClick={e=>{e.preventDefault();go('Meditation')}}>Inizia la pratica</a><a className="outline" href="#" onClick={e=>{e.preventDefault();go('Community')}}>Esplora la community</a></div></section>
 </>}
  {page==='Meditation'&&<><section className="practice-intro"><small>BLISS WAY / PRATICA</small><h1>Abitare il presente.</h1><p>Bliss Meditation è uno spazio per osservare ciò che accade, senza dover raggiungere uno stato particolare.</p></section><div className="grid practice-steps">{Object.entries({'Centrarmi':'Torno al qui e ora.','Osservare':'Percepisco corpo, emozioni e ambiente senza giudicare.','Comprendere':'Distinguo i bisogni concreti dalla spinta a cambiare subito ciò che provo.','Accogliere e agire':'Mi prendo cura dei bisogni reali e lascio spazio alle emozioni.','Dimorare':'Resto presente senza pretendere serenità.'}).map(([n,d])=><article key={n}><h2>{n}</h2>{d}</article>)}</div><section className="panel meditation-studio"><div className="studio-copy"><small>LA TUA SESSIONE</small><h2>Uno spazio per te.</h2><p>Scegli quanto tempo dedicare alla pratica. Puoi interrompere in qualsiasi momento, soprattutto se avverti disagio.</p><fieldset><legend>Durata</legend><div className="duration-options">{[5,10,20].map(n=><label key={n}><input type="radio" name="duration" checked={duration===n} disabled={running||(seconds>0&&seconds<duration*60)} onChange={()=>{setDuration(n);setSeconds(n*60)}}/>{n} min</label>)}</div></fieldset><ol className="session-phases">{plan.map((n,i)=><li key={i}>{phaseNames[i]} · {n} min</li>)}</ol></div><div className="studio-timer"><div className="timer-dial"><span>{seconds===0?'Sessione conclusa':seconds===duration*60&&!running?'Pronto per iniziare':phaseNames[phaseIndex]}</span><div id="clock" role="timer">{String(Math.floor(seconds/60)).padStart(2,'0')}:{String(seconds%60).padStart(2,'0')}</div><small>Un momento alla volta</small></div><progress id="session-progress" value={duration*60-seconds} max={duration*60}/><div className="actions"><button onClick={()=>{if(running){setRunning(false)}else{if(seconds===0)setSeconds(duration*60);setRunning(true)}}}>{running?'Pausa':seconds===0?'Ricomincia':seconds===duration*60?'Avvia':'Riprendi'}</button><button className="outline" onClick={()=>{setRunning(false);setSeconds(duration*60)}}>Azzera</button></div></div></section></>}
+ {page==='Evolution'&&<>
+<section className="editorial-intro section-panorama panorama-evolution">
+  <small>BLISS WAY / EVOLUTION · VERSIONE 0.1</small>
+  <h1>Bliss Evolution</h1>
+  <p>Una disciplina integrata per vivere con maggiore presenza, libertà interiore, equilibrio e responsabilità. Non una nuova fede, ma un metodo aperto, praticabile e correggibile.</p>
+  <div className="actions"><a className="btn" href="#percorso">Inizia il percorso</a><a className="outline" href="#metodo">Scopri il metodo</a></div>
+</section>
+<section className="section" id="metodo">
+  <h2>Un'unica pratica, molte radici</h2>
+  <p>Non assumiamo che tutte le tradizioni dicano la stessa cosa. Selezioniamo strumenti compatibili con autonomia, esperienza, etica e conoscenze verificabili. Non promettiamo superiorità, illuminazione o serenità permanente.</p>
+  <div className="grid library-grid">
+    <article><h3>Presenza</h3><small>Vipassanā, Zen, Quarta Via</small><p>Osservare respiro, corpo, emozioni e pensieri. Riconoscere gli automatismi senza identificarsi completamente con essi.</p><p><strong>Pratica:</strong> durante un'attività ordinaria, senti i piedi, nota l'ambiente e riconosci il tuo stato interiore.</p></article>
+    <article><h3>Discernimento</h3><small>Stoicismo e psicologia</small><p>Distinguere fatti, interpretazioni, bisogni e margini di azione.</p><p><strong>Pratica:</strong> davanti a un problema, scrivi cosa dipende da te e scegli un'azione concreta.</p></article>
+    <article><h3>Accoglienza</h3><small>Buddhismo, Taoismo, ACT</small><p>Accettare l'esperienza presente senza rinunciare a cambiare condizioni dannose. Ridurre la lotta superflua con ciò che non controlliamo.</p><p><strong>Pratica:</strong> dai un nome a un'emozione, lasciale spazio e scegli come rispondere.</p></article>
+    <article><h3>Connessione</h3><small>Compassione buddhista, cristianesimo contemplativo, sufismo</small><p>Coltivare gentilezza, ascolto e responsabilità, senza imporre credenze metafisiche.</p><p><strong>Pratica:</strong> compi ogni giorno un gesto utile a qualcuno, rispettando anche i tuoi confini.</p></article>
+    <article><h3>Azione consapevole</h3><small>Stoicismo, Quarta Via, psicologia comportamentale</small><p>Tradurre la consapevolezza in scelte coerenti con i valori.</p><p><strong>Pratica:</strong> individua un automatismo e sperimenta una risposta alternativa, piccola e sostenibile.</p></article>
+    <article><h3>Revisione</h3><small>Bliss Lab e metodo critico</small><p>Ogni insegnamento resta rivedibile. Un'esperienza personale è un dato soggettivo, non una prova universale.</p><p><strong>Pratica:</strong> registra benefici, assenza di effetti e difficoltà; modifica ciò che non funziona.</p></article>
+  </div>
+</section>
+<section className="section">
+  <h2>Il ciclo BLISS</h2>
+  <p>Un promemoria operativo originale del progetto, non una teoria scientificamente validata.</p>
+  <ol>
+    <li><strong>B — Body / Centrarsi:</strong> sentire il corpo e il contatto con l'ambiente.</li>
+    <li><strong>L — Listen / Osservare:</strong> riconoscere pensieri, emozioni e impulsi senza giudicarsi.</li>
+    <li><strong>I — Investigate / Comprendere:</strong> distinguere il fatto dalla propria interpretazione e individuare il bisogno.</li>
+    <li><strong>S — Select / Accogliere e agire:</strong> scegliere una risposta rispettosa, realistica e coerente con i valori.</li>
+    <li><strong>S — Sustain / Dimorare e rivedere:</strong> restare presenti, poi verificare gli effetti e adattare la pratica.</li>
+  </ol>
+  <p><strong>Esempio:</strong> ricevi una critica. Nota la tensione, riconosci l'impulso a difenderti, separa le parole ricevute dalle tue supposizioni, chiedi un chiarimento o stabilisci un confine, quindi osserva le conseguenze.</p>
+</section>
+<section className="section" id="percorso">
+  <small>PERCORSO PILOTA · 90 GIORNI</small><h2>Dodici settimane di pratica e sei giorni di sintesi</h2>
+  <p>Non è una prova da superare. Ripeti, riduci o interrompi una fase secondo le tue esigenze.</p>
+  <div className="grid library-grid">
+  {[
+    ['01','Presenza corporea','5 minuti di attenzione ai piedi e al respiro naturale.','Quando mi accorgo di essere distratto?'],
+    ['02','Osservazione dei pensieri','Nota un pensiero come evento mentale, senza doverlo seguire.','Quali pensieri ritornano?'],
+    ['03','Emozioni e impulsi','Nomina un’emozione e attendi prima di una risposta non urgente.','Quale scelta si apre?'],
+    ['04','Impermanenza','Osserva come una sensazione ordinaria cambia nel tempo.','Cosa cambia senza il mio intervento?'],
+    ['05','Fatti e interpretazioni','Scrivi un fatto, una interpretazione e una alternativa plausibile.','Cosa so davvero?'],
+    ['06','Controllo e accettazione','Distingui azioni possibili, influenze e condizioni non controllabili.','Quale passo posso fare?'],
+    ['07','Automatismi','Individua un innesco ricorrente e prova una risposta alternativa.','Che conseguenza ha avuto?'],
+    ['08','Valori e azione','Scegli un valore e realizzalo con una piccola azione quotidiana.','Ho agito in modo coerente?'],
+    ['09','Compassione','Pratica ascolto attento e un gesto di gentilezza verso te e gli altri.','Ho rispettato i confini?'],
+    ['10','Relazioni','Esprimi un bisogno senza accusare; ascolta la risposta.','Cosa ho imparato dall’altro?'],
+    ['11','Non forzatura','Semplifica un impegno superfluo e lascia spazio al riposo.','Dove confondo sforzo e controllo?'],
+    ['12','Integrazione','Applica il ciclo BLISS a un episodio reale ogni giorno.','Quali strumenti mi aiutano davvero?'],
+    ['85–90','Sintesi e nuovo ciclo','Rileggi le osservazioni, conserva ciò che aiuta e scegli un nuovo obiettivo.','Cosa mantengo, modifico o abbandono?']
+  ].map(([n,title,exercise,question])=><article key={n}><small>{n} / FASE</small><h3>{title}</h3><p>{exercise}</p><p><strong>Diario:</strong> {question}</p></article>)}
+  </div>
+</section>
+<section className="section">
+  <h2>La giornata Bliss</h2>
+  <div className="grid library-grid">
+    <article><h3>Mattina · 5–15 min</h3><p>Bliss Meditation e scelta di un'intenzione concreta. Inizia da 5 minuti.</p><a href="#" onClick={e=>{e.preventDefault();go('Meditation')}}>Apri Meditation →</a></article>
+    <article><h3>Durante il giorno · 1 min</h3><p>Una pausa BLISS prima di una risposta impulsiva, quando è possibile e sicuro. Non rimandare azioni urgenti.</p></article>
+    <article><h3>Sera · 5 min</h3><p>Annota episodio, reazione, alternativa, risultato e difficoltà. Non è necessario condividere il diario.</p><a href="#" onClick={e=>{e.preventDefault();go('Journal')}}>Apri Journal →</a></article>
+  </div>
+</section>
+<section className="section">
+  <h2>Verificare il cambiamento</h2>
+  <p>All'inizio e ogni sette giorni, valuta facoltativamente da 0 a 10: serenità percepita, presenza, capacità di recuperare dopo uno stress, coerenza con i valori e qualità delle relazioni. Registra anche un episodio concreto, eventuali effetti indesiderati e fattori esterni. Le scale sono personali, non diagnostiche; nessun punteggio pubblico o obiettivo obbligatorio.</p>
+  <p>Un progresso può essere riconoscere prima un impulso, chiedere aiuto o riparare un conflitto. Non equivale a eliminare tutte le emozioni difficili. Le variazioni non dimostrano che la pratica ne sia la causa.</p>
+  <h3>Protocollo di evoluzione</h3>
+  <p>Conoscere → formulare un'ipotesi → sperimentare con prudenza → osservare → confrontare → integrare o scartare → rivedere. In Bliss Lab proponi una pratica con fonte, istruzioni, durata, rischi, criteri di valutazione e risultati anche negativi. Le revisioni devono dichiarare motivazione, versione e limiti. Nessun insegnamento è sottratto alla critica.</p>
+  <div className="actions"><a className="btn" href="#" onClick={e=>{e.preventDefault();go('Lab')}}>Bliss Lab</a><a className="outline" href="#" onClick={e=>{e.preventDefault();go('Research')}}>Research</a><a className="outline" href="#" onClick={e=>{e.preventDefault();go('Library')}}>Library</a></div>
+</section>
+<section className="section">
+  <h2>Libertà, sicurezza e fonti</h2>
+  <p>La partecipazione è volontaria. Nessun culto del maestro, obbligo di confessione, isolamento, privazione del sonno, digiuno imposto o interruzione delle cure. La pratica non sostituisce assistenza medica o psicologica. Se provoca forte disagio, interrompi e rivolgiti a un professionista qualificato. Il diario non è cifrato rispetto agli amministratori del server: evita informazioni sensibili.</p>
+  <p>Radici da approfondire: Satipaṭṭhāna Sutta (MN 10); Epitteto, Manuale; P. D. Ouspensky, Frammenti di un insegnamento sconosciuto; Daodejing; letteratura clinica su mindfulness e Acceptance and Commitment Therapy. Le fonti filosofiche non sono prove cliniche.</p>
+  <p><a href="https://www.nccih.nih.gov/health/meditation-and-mindfulness-effectiveness-and-safety">NCCIH — meditazione, efficacia e sicurezza</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/?term=mindfulness+meditation+systematic+review">Rassegne scientifiche su PubMed</a></p>
+</section>
+</>}
  {page==='Library'&&<><section className="editorial-intro"><small>BLISS WAY / CONOSCENZA</small><h1>Bliss Library</h1><p>Studiare le tradizioni nel loro contesto, senza confonderne le differenze.</p></section><div className="grid library-grid">{[['Quarta Via','Attenzione e osservazione di sé'],['Buddhismo','Sofferenza, impermanenza e pratica'],['Zen','Presenza e pratica quotidiana'],['Taoismo','Armonia e non forzatura'],['Advaita Vedānta','Indagine sulla natura del sé'],['Stoicismo','Giudizio e azione consapevole'],['Mistica cristiana','Contemplazione e interiorità'],['Sufismo','Ricerca spirituale e trasformazione'],['Psicologia','Processi mentali ed esperienza']].map(([n,d],i)=><article key={n}><small>{String(i+1).padStart(2,'0')} / PERCORSO</small><h2>{n}</h2><p>{d}</p><span className="editorial-note">Percorso in preparazione</span></article>)}</div>
 </>}
  {page==='Lab'&&<><h1>Bliss Lab</h1><p>Conoscere → sperimentare → osservare → comprendere → integrare → condividere → rivedere.</p><p>Documenta condizioni, durata, effetti e possibili difficoltà. Confronta anche le esperienze negative.</p><button onClick={()=>go('Community')}>Discuti una pratica</button></>}
