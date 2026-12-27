@@ -22,3 +22,31 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm test --if-present
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: next-app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start isolated Auth, Postgres and PostgREST
+        run: |
+          cd "$RUNNER_TEMP"
+          supabase init
+          supabase start -x studio,storage-api,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta >/dev/null
+          supabase status -o env > local.env
+      - name: Migrate and check policies
+        run: |
+          source "$RUNNER_TEMP/local.env"
+          for file in supabase/migrations/*.sql tests/policies.sql; do
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$file" 2> >(sed 's/^/::error::/' >&2)
+          done
