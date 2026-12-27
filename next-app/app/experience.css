@@ -1,0 +1,168 @@
+/* Home */
+.home { padding-top: 0 }
+.hero { display: grid; grid-template-columns: 48% 52%; align-items: center; padding: clamp(30px, 2.8vw, 55px) 0 clamp(42px, 4vw, 68px) }
+.hero-copy { z-index: 1 }
+.hero .eyebrow { display: flex; align-items: center; gap: 12px; margin-bottom: clamp(22px, 2.2vw, 36px) }
+.signal { display: inline-flex; gap: 3px; align-items: center; height: 22px }
+.signal i { width: 2px; height: 32%; background: currentColor; border-radius: 2px }
+.signal i:nth-child(even) { height: 68% }
+.signal i:nth-child(3) { height: 100% }
+.hero h1 { font-size: clamp(76px, 9.2vw, 155px); line-height: .91; letter-spacing: -.071em; margin: 0 0 .24em -.05em; font-weight: 525 }
+.hero h1 em { font-style: normal; color: var(--blue) }
+.hero p { max-width: 39ch; font-size: clamp(18px, 1.43vw, 23px); letter-spacing: -.024em; line-height: 1.5; margin-bottom: 1.65em }
+.hero .actions :is(.btn,.outline) { min-height: 55px; padding: 14px 26px; font-size: clamp(16px, 1.18vw, 19px); gap: 16px }
+.sculpture { display: grid; place-items: center; aspect-ratio: 1.3; width: 100%; isolation: isolate }
+.sculpture > * { grid-area: 1 / 1 }
+.sculpture .mark { width: 70%; height: auto }
+.sculpture.drawn .mark { visibility: hidden }
+#flow { display: block; width: 100%; min-width: 0; height: auto; aspect-ratio: 1.3 }
+.pathways { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--gap) }
+.pathways > div {
+  padding: clamp(20px, 2vw, 36px);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: var(--tint);
+  border-radius: var(--radius);
+  transition: background-color .3s;
+}
+.path-practice { --tint: #e2e0ff; --active: #cdc9ff }
+.path-journal { --tint: #e6f69d; --active: #d7f05d }
+.path-forum { --tint: #ccebf9; --active: #ace0fa }
+.pathways > div:is(:hover, :focus-within) { background: var(--active) }
+.path-title {
+  color: var(--ink);
+  font-size: clamp(25px, 2.45vw, 42px);
+  font-weight: 535;
+  letter-spacing: -.055em;
+  line-height: 1.07;
+}
+.path-title::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius) }
+.path-title:hover { color: var(--ink) }
+.path-title .arrow { position: absolute; right: 1.25em; top: 1.25em; font-size: clamp(19px, 1.65vw, 26px) }
+.glyph { display: block; width: clamp(42px, 3.45vw, 54px); margin-bottom: clamp(22px, 2vw, 40px); overflow: visible }
+.glyph path { stroke: currentColor; fill: none; stroke-width: 3.4; stroke-linecap: round }
+.glyph circle { fill: currentColor; transition: translate .35s ease }
+.pathways > div:is(:hover, :focus-within) .glyph circle { translate: 0 -4px }
+.quick-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 18px }
+.quick-links a {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  font-size: clamp(14px, 1.02vw, 17px); line-height: 1.2; font-weight: 540;
+  min-height: 40px; padding: 8px clamp(11px, 1vw, 17px);
+  background: #ffffff70; border-radius: 32px;
+  transition: color .18s, background-color .18s;
+}
+.quick-links a:is(:hover,:focus-visible) { background: var(--ink); color: white }
+.chapter { display: grid; grid-template-columns: 1fr 1fr; gap: 4vw; margin-top: clamp(40px, 5vw, 80px); border-top: 1px solid var(--rule); padding-top: clamp(32px, 5vw, 80px) }
+.chapter h2 { margin: 0 }
+.chapter p { font-size: clamp(18px, 1.4vw, 22px); line-height: 1.55; letter-spacing: -.018em }
+.index-links a { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--rule); color: var(--ink) }
+.index-links a:hover { color: var(--blue) }
+.index-links a, .chapter summary { font-size: clamp(20px, 1.65vw, 28px); letter-spacing: -.035em; font-weight: 500 }
+.index-links a:first-child, .chapter details:first-child { padding-top: 0 }
+
+@media (min-width: 761px) and (max-width: 990px) {
+  .pathways > div { padding: 16px }
+  .path-title { font-size: 2.62vw }
+  .quick-links { gap: 4px }
+  .quick-links a { padding-inline: 8px; font-size: .8rem }
+}
+@media (max-width: 970px) {
+  .hero { grid-template-columns: 51% 49% }
+  .hero h1 { font-size: 9.8vw }
+  .hero .actions :is(.btn,.outline) { min-height: 48px; padding: 13px 17px; gap: 10px; font-size: .94rem }
+  .hero .eyebrow { font-size: .7rem }
+}
+@media (max-width: 760px) {
+  .hero { grid-template-columns: 1fr; padding: 42px 0 32px; gap: 20px }
+  .hero h1 { font-size: min(18.5vw, 112px); margin-bottom: .35em }
+  .hero .eyebrow { font-size: clamp(9px, 2.55vw, 12px); letter-spacing: .06em; margin-bottom: 20px }
+  .hero p { font-size: 1.08rem; margin-bottom: 22px }
+  .sculpture { width: min(100%, 460px); justify-self: center }
+  .pathways, .chapter { grid-template-columns: 1fr; gap: 14px }
+  .pathways > div { padding: 22px 18px 22px 80px }
+  .path-title { font-size: 1.48rem; padding-right: 1em }
+  .path-title .arrow { right: 18px; top: 24px; font-size: 17px }
+  .glyph { position: absolute; width: 41px; top: 21px; left: 18px }
+  .quick-links { padding-top: 14px }
+  .quick-links a { min-height: 42px }
+  .chapter { gap: 28px }
+}
+@media (max-width: 385px) {
+  .hero .actions { gap: 8px }
+  .hero .actions :is(.btn,.outline) { padding: 12px; font-size: .86rem; gap: 8px }
+  .pathways > div { padding: 18px 12px 18px 60px }
+  .path-title { font-size: 1.26rem }
+  .path-title .arrow { right: 14px; top: 20px }
+  .glyph { left: 15px; width: 32px; top: 16px }
+  .quick-links { gap: 4px }
+  .quick-links a { font-size: .82rem; padding-inline: 9px }
+}
+
+/* Reading, reflection and practice */
+.section-panorama, .adminhead { border-radius: var(--radius); background: var(--lilac); padding: clamp(24px, 4vw, 64px) }
+.panorama-evolution, .panorama-journal { background: var(--lime) }
+.panorama-research, .panorama-library { background: var(--sky) }
+.section-panorama > small, .adminhead > small { color: #353967 }
+.section-panorama h1, .adminhead h1 { font-size: clamp(40px, 5.3vw, 82px); letter-spacing: -.06em; margin-left: -.035em }
+.section-panorama p, .adminhead p { max-width: 63ch; font-size: clamp(17px, 1.4vw, 22px); letter-spacing: -.018em; color: #343643 }
+.section-panorama .actions { margin-top: 28px }
+.section-panorama .outline { border-color: currentColor }
+.section-panorama + .notice { margin-top: 24px }
+#percorso article:last-child { background: var(--lime); border: 0 }
+.manifesto-three { grid-template-columns: repeat(auto-fit,minmax(min(100%,270px),1fr)) }
+.manifesto-three article:nth-child(2) { background: var(--lime) }
+.manifesto-three article:nth-child(3) { background: var(--sky) }
+.editorial-note { font-size: .86rem; color: var(--muted) }
+.journal-form:has([name="intention"]) { display: grid; align-items: end; grid-template-columns: 1fr 1fr; gap: var(--gap) }
+.journal-form button { justify-self: start }
+.journal-form textarea { margin-bottom: 0 }
+.journal-form fieldset + label { margin-bottom: 16px }
+.practice-intro { padding: 0; background: transparent; margin-bottom: 36px }
+.practice-intro > small { display: none }
+.meditation-studio { display: grid; grid-template-columns: 1fr .95fr; align-items: center; gap: clamp(26px, 5vw, 76px); padding: clamp(24px, 3.8vw, 58px); background: var(--lilac); border: none }
+.studio-copy > small { color: #333a97 }
+.studio-copy h2 { margin-bottom: 14px }
+.studio-copy p, .session-phases li { color: #37374a }
+.duration-options { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap }
+.duration-options label { display: flex; align-items: center; gap: 8px; border-radius: 80px; padding: 10px 16px; min-height: 46px; cursor: pointer; border: 1px solid #9393a7 }
+.duration-options label:has(:checked) { background: var(--ink); color: white; border-color: var(--ink) }
+.duration-options label:has(:focus-visible) { outline: 3px solid var(--blue); outline-offset: 3px }
+.duration-options input { width: auto; margin: 0; accent-color: white }
+.session-phases { padding-left: 1.5em; margin: 22px 0 }
+.session-phases [aria-current] { color: #1821bb; font-weight: 660 }
+#phase-instruction { max-width: 55ch; font-size: 1.025rem; min-height: 6.2em; color: var(--ink) }
+.studio-timer { display: flex; flex-direction: column; align-items: center; gap: 22px }
+.timer-dial {
+  width: min(100%,340px); aspect-ratio: 1; text-align: center; display: flex; align-items: center; justify-content: center;
+  flex-direction: column; background: var(--blue); color: white; border-radius: 50%; padding: 18px; gap: 10px;
+  box-shadow: 0 0 0 6px var(--lilac), 0 0 0 7px var(--blue), 0 0 0 13px var(--lilac), 0 0 0 14px #303bf488;
+  margin-block: 15px;
+}
+.timer-dial small { color: white }
+#phase-label { font-weight: 550; line-height: 1.25; max-width: 18ch }
+#clock { font: 480 clamp(54px, 6.2vw, 88px)/1 "DM Sans", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.07em }
+#session-progress { width: min(100%, 300px); height: 9px; accent-color: var(--blue) }
+.studio-timer .actions { justify-content: center }
+.studio-timer .outline { border-color: var(--ink) }
+.studio-timer [role=status] { font-size: .92rem; flex-basis: 100%; text-align: center }
+@media (max-width: 820px) {
+  .meditation-studio, .journal-form:has([name="intention"]) { grid-template-columns: 1fr }
+  .meditation-studio { gap: 20px; padding: 26px 22px }
+  .studio-copy > small { display: none }
+  .studio-copy { display: contents }
+  .studio-copy h2, .studio-copy p { margin: 0 }
+  .studio-copy fieldset { justify-self: center }
+  .duration-options { justify-content: center }
+  .duration-options label { padding: 8px 11px; font-size: .94rem }
+  .studio-copy legend { margin: auto }
+  .session-phases { order: 2; margin: 0 }
+  #phase-instruction { order: 1; min-height: auto }
+  .timer-dial { width: min(93%,260px) }
+  .studio-timer { gap: 14px }
+}
+@media (max-width: 370px) {
+  .duration-options { gap: 5px }
+  .duration-options label { font-size: .85rem; gap: 4px; padding: 8px }
+  .studio-copy h2 { font-size: 1.65rem }
+}

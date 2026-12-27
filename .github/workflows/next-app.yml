@@ -19,7 +19,10 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: npm run typecheck
+      - name: TypeScript
+        shell: bash
+        run: |
+          npm run typecheck -- --pretty false | sed -E 's|^(.+\.tsx?)\(([0-9]+),([0-9]+)\): (.+)|::error file=next-app/\1,line=\2,col=\3::\4|'
       - run: npm run build
       - run: npm test --if-present
   database:
