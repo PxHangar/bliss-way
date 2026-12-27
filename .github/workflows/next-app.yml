@@ -33,6 +33,10 @@ jobs:
       - run: npm run build
       - run: npm test --if-present
   database:
+    strategy:
+      fail-fast: false
+      matrix:
+        schema: [initial, migrated]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -54,7 +58,14 @@ jobs:
           supabase init
           supabase start -x studio,storage-api,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta >/dev/null
           supabase status -o env > local.env
+      - name: Reproduce the initial Supabase schema
+        if: matrix.schema == 'initial'
+        run: |
+          source "$RUNNER_TEMP/local.env"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612270001_initial.sql
+          psql "$DB_URL" -c "notify pgrst,'reload schema'"
       - name: Migrate and check policies
+        if: matrix.schema == 'migrated'
         run: |
           source "$RUNNER_TEMP/local.env"
           for file in supabase/migrations/*.sql tests/policies.sql; do
@@ -79,7 +90,9 @@ jobs:
           export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$ANON_KEY"
           npm start -- --hostname 127.0.0.1 &
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3000/ >/dev/null
-          TEST_DB_URL="$DB_URL" npm run test:e2e 2>&1 | tee "$RUNNER_TEMP/browser" || {
+          test_file=tests/e2e.mjs
+          if [[ "${{ matrix.schema }}" == initial ]]; then test_file=tests/community-initial.mjs; fi
+          TEST_DB_URL="$DB_URL" node "$test_file" 2>&1 | tee "$RUNNER_TEMP/browser" || {
             echo "summary=$(grep '^::error::' "$RUNNER_TEMP/browser" | head -1 | cut -c10-340)" >> "$GITHUB_OUTPUT"
             exit 1
           }
@@ -87,7 +100,7 @@ jobs:
         if: failure() && steps.browser.conclusion == 'failure'
         run: exit 1
       - name: Check legacy CSV dry run and import
-        if: always() && steps.browser.outcome != 'skipped'
+        if: always() && matrix.schema == 'migrated' && steps.browser.outcome != 'skipped'
         id: legacy
         shell: bash
         run: |
@@ -100,6 +113,7 @@ jobs:
         if: failure() && steps.legacy.conclusion == 'failure'
         run: exit 1
   public-community:
+    needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 5
     defaults:
@@ -114,10 +128,19 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npx playwright install chromium
-      - name: Check published Community without signing in
+      - name: Check the migration branch preview without signing in
         id: smoke
         shell: bash
         run: node tests/community-public.mjs | tee -a "$GITHUB_OUTPUT"
-      - name: "Published Community · ${{ steps.smoke.outputs.summary }}"
+      - name: "Preview Community · ${{ steps.smoke.outputs.summary }}"
         if: always()
         run: echo "Anonymous feed and spaces smoke test"
+      - name: Check production separately from the branch preview
+        if: always()
+        id: production
+        continue-on-error: true
+        shell: bash
+        run: node tests/community-public.mjs --production | tee -a "$GITHUB_OUTPUT"
+      - name: "Production Community · ${{ steps.production.outputs.summary }}"
+        if: always()
+        run: echo "Read-only status of the separately deployed live site"

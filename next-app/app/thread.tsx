@@ -1,6 +1,7 @@
+import {threadBoards} from './forum-data'
 import {Fragment,useState} from 'react'
 import {authLink,numberOf,type Query} from './routes'
-import {check,db,field,Loading,Pages,spaces,staff,useAction,useLoad,when,type Role,type Viewer} from './shared'
+import {check,db,field,Loading,Pages,staff,useAction,useLoad,when,type Role,type Viewer} from './shared'
 import {areasOf,Author,canPost,Category,Heading,Icon,PortalNav,Unavailable} from './portal'
 
 type Post={id:number;user_id:string;profiles:{name:string;role:Role};body:string;created_at:string;hidden:boolean}
@@ -21,7 +22,7 @@ export function TopicTools({topic,reload}:{topic:TopicState;reload:()=>void}){
 
 async function loadThread(q:Query){
   const id=numberOf(q.id),target=numberOf(q.risposta)
-  const [boards,result]=await Promise.all([spaces(),db().from('topics')
+  const [boards,result]=await Promise.all([threadBoards(),db().from('topics')
     .select('*,profiles(name,role)').eq('id',id).maybeSingle()])
   const topic=check(result) as (Post & TopicState)|null
   const board=boards.find(b=>b.id===topic?.board_id)

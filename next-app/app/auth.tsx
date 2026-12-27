@@ -2,6 +2,20 @@ import {useEffect,useState} from 'react'
 import {afterLogin,authLink,type Query} from './routes'
 import {check,configured,db,field,InputError,type Profile,useAction,type Viewer} from './shared'
 
+// Authentication and suspension checks are available on the initial schema
+// even when the profile RPC has not yet been deployed.
+async function readProfile(id:string):Promise<Profile|null>{
+  const result=await db().rpc('my_profile')
+  if(result.error?.code!=='PGRST202'&&result.error?.code!=='42883')return check(result)
+  const [profile,active]=await Promise.all([
+    db().from('profiles').select('id,name,role').eq('id',id).maybeSingle(),
+    db().rpc('active_member')
+  ])
+  const row=check(profile)
+  if(!row||row.id!==id)return null
+  return {id:row.id,name:row.name,role:row.role,suspended:check(active)!==true}
+}
+
 export function useViewer() {
   const [me,setMe]=useState<Viewer>(null)
   const [pending,setPending]=useState(configured)
@@ -26,7 +40,7 @@ export function useViewer() {
         try {
           const user=check(await client.auth.getUser()).user
           if(!user || user.id!==id || request!==version) return
-          const profile:Profile=check(await client.rpc('my_profile'))
+          const profile=await readProfile(user.id)
           if(request!==version) return
           if(!profile || profile.id!==id || profile.suspended){
             setMe(null)
@@ -93,7 +107,7 @@ export function Auth({q,me,title}:{q:Query;me:Viewer;title:string}) {
       await auth.signUp({email,password,options:{data:{name},emailRedirectTo:location.origin+'/'+afterLogin(q)}})
     if(result.error) throw new InputError(login?'Credenziali non valide o email non confermata.':'Registrazione non riuscita. Controlla il nome, la password e l’indirizzo email.')
     if(!result.data.session) return 'Controlla la tua email per confermare la registrazione.'
-    const profile:Profile=check(await db().rpc('my_profile'))
+    const profile=await readProfile(result.data.session.user.id)
     if(!profile || profile.suspended){
       await auth.signOut({scope:'local'})
       throw new InputError('Account non disponibile o sospeso.')

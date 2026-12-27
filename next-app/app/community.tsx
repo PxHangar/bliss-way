@@ -1,15 +1,11 @@
 import {useEffect,useRef,useState} from 'react'
 import {normalize,numberOf,type Query} from './routes'
-import {check,configured,db,field,Loading,Pages,spaces,staff,useAction,useLoad,when,type Role,type Space,type Viewer} from './shared'
+import {configured,field,Loading,Pages,staff,useAction,useLoad,when,type Space,type Viewer} from './shared'
 import {areasOf,Author,canPost,Category,forum,Heading,Icon,PortalNav,tone,Unavailable} from './portal'
 import Thread from './thread'
 
-type Voice={id:number;name:string;title:string}
-type Card=Voice & {
-  user_id:string;role:Role;category:string;area:string;created_at:string;preview:string;pinned:boolean;closed:boolean
-  replies:number;latest:string;last_id:number;last_author:string;last_body:string
-}
-type Result={total:number;current:number;topics:Card[];voices:Voice[]}
+import {loadForum,publishTopic,type Card,type Voice} from './forum-data'
+
 type Props={me:Viewer;q:Query}
 const tabs={recenti:'Recenti',discusse:'Più discusse',aperte:'Senza risposta'}
 
@@ -31,13 +27,7 @@ function Feed({me,q}:Props){
   const params={board,area,vista:directory||mine?view:''}
   const searchParams={...params,ordine:directory||order==='recenti'?'':order}
   const requested=Math.min(2147483647,numberOf(q.pagina)||1)
-  const {data,failed,reload}=useLoad(async()=>{
-    const [boards,result]=await Promise.all([spaces(),directory?null:db().rpc('forum_page',{
-      space_name:board,area_name:area,term:search,sort_by:order,personal:mine,requested
-    })])
-    const feed:Result=result?check(result):{total:0,current:1,topics:[],voices:[]}
-    return {boards,...feed}
-  })
+  const {data,failed,reload}=useLoad(()=>loadForum({board,area,search,order,mine,requested,directory},me))
   const [compact,setCompact]=useState(false)
   const dialog=useRef<HTMLDialogElement>(null)
   const action=useAction()
@@ -105,10 +95,10 @@ function Feed({me,q}:Props){
     </div>
     {writable.length>0&&<dialog ref={dialog} aria-labelledby="compose-title">
       <form className="compose" id="nuova" method="post" onSubmit={action.submit(async f=>{
-        const created=check(await db().from('topics').insert({
-          board_id:Number(field(f,'board')),title:field(f,'title'),body:field(f,'body')
-        }).select('id').single())
-        location.assign('?p=topic&id='+created!.id)
+        if(!me)return
+        const board_id=Number(field(f,'board'))
+        const id=await publishTopic({board_id,title:field(f,'title'),body:field(f,'body')},me.id,data.initial)
+        location.assign(id?'?p=topic&id='+id:forum({board:boards.find(b=>b.id===board_id)?.name??''}))
       })}>
         <h2 id="compose-title">Nuova discussione</h2>{action.notice}
         <label>Spazio<select name="board" required>{writable.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>

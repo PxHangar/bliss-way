@@ -2,6 +2,7 @@
 // Never authenticate, capture content or record browser storage.
 import {chromium} from 'playwright'
 
+const origin=process.argv.includes('--production')?'https://www.blissway.it/':'https://blissway-git-migration-nextjs-pxh-angar.vercel.app/'
 const browser=await chromium.launch()
 const signals=new Set()
 try{
@@ -24,7 +25,8 @@ try{
   })
   for(const [label,path] of [['feed','?p=forum'],['spaces','?p=forum&vista=spazi']]){
     try{
-      const response=await page.goto('https://www.blissway.it/'+path,{timeout:20000})
+      const response=await page.goto(origin+path,{timeout:20000})
+      if(new URL(page.url()).origin!==new URL(origin).origin){signals.add(label+'-redirect');continue}
       if(!response?.ok()){signals.add(label+'-http-'+response?.status());continue}
       await page.locator('.portal,main [role=alert],main .notice').first().waitFor({timeout:15000}).catch(()=>{})
       if(await page.locator('.portal').count()){
