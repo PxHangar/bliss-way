@@ -31,7 +31,7 @@ export function when(value:string) {
 }
 export function field(form:FormData, name:string) { return String(form.get(name)??'').trim() }
 
-export function check<T>(res:{data:T;error:unknown}) {
+export function check<R extends {data:unknown;error:unknown}>(res:R):R['data'] {
   if(res.error) throw res.error
   return res.data
 }

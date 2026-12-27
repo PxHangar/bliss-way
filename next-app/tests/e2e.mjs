@@ -111,7 +111,7 @@ try {
   assert.equal((await download).suggestedFilename(),'bliss-journal.json')
   stage='create thread'
   await visit('forum')
-  await page.getByLabel('Nuova discussione',{exact:true}).first().click()
+  await page.getByRole('link',{name:'Nuova discussione'}).click()
   await fill('title','Titolo '+suffix)
   await fill('body','Messaggio iniziale di prova')
   await button('Pubblica discussione').click()
