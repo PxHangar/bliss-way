@@ -14,6 +14,9 @@ type Topic={
   id:number;board_id:number;user_id:string;profiles:Author|null;title:string
   pinned:boolean;closed:boolean;created_at:string
 }
+function relatedName(author:{name:string}|{name:string}[]|null|undefined){
+  return (Array.isArray(author)?author[0]:author)?.name??null
+}
 type Reply={id:number;topic_id:number;created_at:string;user_id:string}
 type Counts={count:number;last:Reply;participated:boolean}
 const empty:Result={total:0,current:1,topics:[],voices:[]}
@@ -128,11 +131,11 @@ async function initialForum(f:Filters,me:Viewer){
     latestIds.length?db().from('replies').select('id,body,profiles(name)').in('id',latestIds).eq('hidden',false):null
   ])
   const bodies:{id:number;body:string}[]=messages?check(messages)??[]:[]
-  const previews=latest?check(latest) as {id:number;body:string;profiles:{name:string}|null}[]:[]
+  const previews=latest?check(latest)??[]:[]
   for(const card of page){
     card.preview=bodies.find(t=>t.id===card.id)?.body.slice(0,300)??''
     const last=previews.find(r=>r.id===card.last_id)
-    card.last_author=last?.profiles?.name??null
+    card.last_author=relatedName(last?.profiles)
     card.last_body=last?.body.slice(0,350)??null
   }
   return {boards,topics:page,voices:voices.slice(0,5),total:cards.length,current,initial:true}

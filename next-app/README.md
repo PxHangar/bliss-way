@@ -59,6 +59,12 @@ Compilare `.env.local` prima della build con `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_
 6. In Authentication → Audit Logs abilitare la scrittura degli eventi nel database se si desidera includere gli eventi Auth in Gestione → Sicurezza. Vengono letti solo il tipo di evento e la data per le azioni previste. Le modifiche a ruoli, sospensioni e nomi riservati sono registrate anche senza questa opzione. Per gli errori di autenticazione verificare anche i log di Auth nel dashboard.
 7. Per i dati XAMPP seguire la procedura di [importazione privata](docs/IMPORTAZIONE.md). Eseguire prima una prova con una copia dei dati. Nessuna migrazione automatica usa credenziali MySQL.
 
+## Community su installazioni esistenti
+
+Se Supabase restituisce `PGRST205` per `community_spaces` o `PGRST202` per `forum_page`, la Community legge le tabelle iniziali con la sessione corrente e le relative policy RLS. Anche l'accesso al profilo verifica la sospensione tramite `active_member` se manca `my_profile`. I dinieghi di autorizzazione non attivano questa modalità. La pubblicazione non ripete gli inserimenti.
+
+Applicare comunque le migrazioni mancanti dalla seconda in poi per referenti, limiti di pubblicazione, funzioni amministrative, paginazione lato database e storico delle pratiche. Se gli oggetti sono presenti nel progetto giusto ma PostgREST non li trova, aggiornare la cache con `notify pgrst, 'reload schema';` nel SQL Editor. Evitare di rieseguire la migrazione iniziale. Per verificare una modifica aprire l'URL del branch aggiornato, perché gli URL di un singolo deploy Vercel restano associati a quella build.
+
 ## Accessi
 
 | Ruolo | Operazioni |
@@ -82,7 +88,7 @@ I controlli avvengono in PostgreSQL anche per richieste dirette alle API. Le vis
 
 ## Verifiche ripetibili
 
-Il workflow [Bliss Way checks](../.github/workflows/next-app.yml) parte sui push al solo branch di migrazione. Esegue type checking, build, test Node, avvio di Supabase locale isolato, migrazioni, verifiche SQL, Chromium sulla build e prova di importazione. Non richiede chiavi del progetto remoto.
+Il workflow [Bliss Way checks](../.github/workflows/next-app.yml) parte sui push al solo branch di migrazione. Esegue type checking, build, test Node, avvio di Supabase locale isolato, migrazioni, verifiche SQL, Chromium sulla build e prova di importazione. Non richiede chiavi del progetto remoto. Due database separati verificano lo schema iniziale e quello aggiornato. Un controllo anonimo in sola lettura apre bacheca e spazi sulla preview del branch. L'esito del dominio di produzione è riportato separatamente, perché può ancora servire una versione precedente.
 
 Per ripetere il collaudo integrato usare **solo un ambiente CLI temporaneo e vuoto** con Docker. Seguire i passaggi del workflow. `tests/policies.sql` crea identità simulate nella transazione e fa rollback. `tests/e2e.mjs` e `tests/import.mjs` scrivono dati sintetici permanenti nel database locale usa e getta. Non usare tunnel o proxy verso ambienti reali. Il collaudo locale non verifica la consegna di posta, i dati di produzione o le impostazioni del progetto Vercel.
 
