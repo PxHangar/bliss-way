@@ -1,0 +1,203 @@
+import { chromium } from 'playwright'
+import { randomUUID } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+import { strict as assert } from 'node:assert'
+
+const base='http://127.0.0.1:3000/'
+const database=process.env.TEST_DB_URL
+for (const endpoint of [database,process.env.NEXT_PUBLIC_SUPABASE_URL]) {
+  assert.ok(endpoint && ['localhost','127.0.0.1'].includes(new URL(endpoint).hostname),'Only run on disposable local services')
+}
+const browser=await chromium.launch()
+const password=randomUUID()+'xA4'
+const suffix=randomUUID().slice(0,7)
+const users=['Luna','Sole'].map(n=>({name:n+suffix,email:n+suffix+'@example.com'}))
+const errors=[]
+let stage='startup'
+let page
+function sql(command){
+  return execFileSync('psql',[database,'-v','ON_ERROR_STOP=1','-Atc',command],{encoding:'utf8'}).trim()
+}
+async function fresh(width=1440){
+  page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'})
+  page.setDefaultTimeout(10000)
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('response',r=>{
+    if(r.status()>=400)console.log('HTTP',r.status(),new URL(r.url()).pathname)
+  })
+  return page
+}
+async function visit(path){
+  const res=await page.goto(base+'?p='+path)
+  assert.equal(res.status(),200)
+  await page.waitForLoadState('networkidle')
+}
+const button=name=>page.getByRole('button',{name,exact:true})
+const fill=(name,text)=>page.locator('[name="'+name+'"]').fill(text)
+const see=text=>page.getByText(text,{exact:true}).first().waitFor()
+async function account(user,signup=true){
+  stage=(signup?'signup ':'login ')+user.name
+  await visit(signup?'register':'login')
+  if(signup)await fill('name',user.name)
+  await fill('email',user.email)
+  await fill('password',password)
+  await page.locator('main form button:not([type=button])').click()
+  await page.waitForURL(/p=forum/)
+  await see(user.name)
+  await page.locator('.portal').waitFor()
+}
+try {
+  const guest=await fresh(375)
+  stage='mobile navigation, flow, reduced motion'
+  await visit('home')
+  await page.locator('.sculpture.drawn').waitFor()
+  await button('Menu').click()
+  await page.locator('#primary-nav a[href="?p=forum"]').waitFor()
+  await page.keyboard.press('Escape')
+  await page.locator('#primary-nav').waitFor({state:'hidden'})
+  await page.getByLabel('Medita per 5 minuti').click()
+  await see('05:00')
+  stage='timer and phase transitions'
+  await page.waitForLoadState('networkidle')
+  await page.clock.install()
+  await button('Avvia').click()
+  await page.clock.fastForward(61000)
+  await page.locator('#phase-label').getByText('Listen · Osservare').waitFor()
+  await button('Pausa').click()
+  const frozen=await page.locator('#clock').innerText()
+  await page.clock.fastForward(60000)
+  assert.equal(await page.locator('#clock').innerText(),frozen)
+  await button('Riprendi').click()
+  await page.clock.fastForward(300000)
+  await see('00:00')
+  await button('Azzera').click()
+  for (const n of [10,20,5]){
+    await page.locator('[name=duration][value="'+n+'"]').check()
+    await see(String(n).padStart(2,'0')+':00')
+  }
+  await button('Modalità immersiva').click()
+  await page.keyboard.press('Escape')
+  await button('Modalità immersiva').waitFor()
+  await fresh(320)
+  stage='responsive public pages'
+  for(const path of ['home','practice','evolution','manifesto','journal','lab','research','forum','forum&vista=spazi','library']){
+    await visit(path)
+    await page.locator('main h1').first().waitFor()
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Overflow '+path)
+    if(path==='evolution')assert.equal(await page.locator('#percorso article').count(),13)
+    if(path==='forum&vista=spazi')assert.equal(await page.locator('.boardcard').count(),21)
+  }
+  await page.locator('#atlas-query').fill('rumi')
+  await see('1 percorsi visibili')
+  await button('Attenzione').click()
+  await see('0 percorsi visibili')
+
+  const first=await fresh()
+  await account(users[0])
+  stage='private journal, V1 data, export'
+  await visit('journal')
+  await fill('body','Osservazione privata')
+  await button('Presenza').click()
+  await button('Salva nota').click()
+  await page.locator('.journal-card').filter({hasText:'Osservazione privata'}).waitFor()
+  await fill('event','Episodio')
+  await button('Salva riflessione').click()
+  await see('Fatto osservato: Episodio')
+  for(let i=0;i<8;i++)await page.locator('[name=score_'+i+']').selectOption(String(i))
+  await button('Salva revisione').click()
+  await page.locator('.journal-history tbody tr').waitFor()
+  const download=page.waitForEvent('download')
+  await button('Esporta diario JSON').click()
+  assert.equal((await download).suggestedFilename(),'bliss-journal.json')
+  stage='create thread'
+  await visit('forum')
+  await page.getByLabel('Nuova discussione',{exact:true}).first().click()
+  await fill('title','Titolo '+suffix)
+  await fill('body','Messaggio iniziale di prova')
+  await button('Pubblica discussione').click()
+  await page.waitForURL(/p=topic/)
+  await see('Messaggio iniziale di prova')
+  const thread=page.url()
+  const id=Number(new URL(thread).searchParams.get('id'))
+  assert.ok(Number.isSafeInteger(id)&&id>0)
+  const second=await fresh()
+  await account(users[1])
+  stage='another account'
+  await visit('journal')
+  await see('Non hai ancora salvato una nota.')
+  await visit('admin')
+  await see('Accesso riservato')
+  stage='search, reply and report'
+  await visit('forum&ordine=aperte')
+  await fill('q',suffix)
+  await button('Cerca').click()
+  await page.locator('.topicrow h2 a').first().click()
+  await fill('body','La risposta di prova')
+  await button('Pubblica risposta').click()
+  await see('La risposta di prova')
+  await page.getByText('Segnala discussione').click()
+  await fill('reason','Segnalazione di prova')
+  await button('Invia segnalazione').click()
+  await see('Segnalazione inviata.')
+  await visit('forum&vista=mie')
+  await page.locator('.topicrow').filter({hasText:'Titolo '+suffix}).waitFor()
+
+  stage='founder and moderation'
+  sql("update profiles set role='founder' where name='"+users[0].name+"'")
+  page=first
+  await visit('admin')
+  await see('Administration')
+  await visit('admin&tab=reports')
+  await button('Segna risolta').first().click()
+  await page.locator('article').filter({hasText:'Risolta'}).waitFor()
+  await page.goto(thread)
+  await button('Nascondi risposta').click()
+  await see('Risposta nascosta')
+  await button('Chiudi').click()
+  await see('Sola lettura')
+  page=second
+  await page.goto(thread)
+  await see('Sola lettura')
+  assert.equal(await page.locator('.post:not(.original)').count(),0)
+  page=first
+  stage='board creation, assignments and archive'
+  await visit('admin&tab=boards')
+  const create=page.locator('.boardedit').last()
+  await create.locator('summary').click()
+  await create.locator('[name=name]').fill('Prova '+suffix)
+  await create.locator('[name=mods]').selectOption({label:users[0].name})
+  await create.getByText('Salva board').click()
+  await see('Prova '+suffix)
+  await visit('forum&vista=spazi')
+  await see('Referenti · '+users[0].name)
+  stage='role, suspension and audit'
+  await visit('admin&tab=users')
+  const row=page.locator('article.manage').filter({hasText:users[1].name})
+  await row.locator('select').selectOption('moderator')
+  await row.getByText('Salva ruolo').click()
+  await row.locator('small').filter({hasText:'moderator'}).waitFor()
+  await row.getByText('Sospendi').click()
+  await row.getByText('Riattiva').waitFor()
+  page=second
+  await visit('journal')
+  await see('Account sospeso.')
+  page=first
+  await visit('admin&tab=security')
+  await fill('pattern','provaextra')
+  await button('Aggiungi').click()
+  await page.locator('article').filter({hasText:'provaextra'}).waitFor()
+  await visit('admin&tab=logs')
+  await page.locator('article').filter({hasText:'reserved_add'}).waitFor()
+  await button('Esci').click()
+  await page.waitForURL(/p=home/)
+  await account(users[0],false)
+  assert.deepEqual(errors,[])
+  console.log('Passed browser flows')
+} catch(error){
+  const alert=await page?.locator('[role=alert]').allTextContents().catch(()=>[])
+  const summary=[stage,error.message.slice(0,500),...alert,...errors].join(' — ').replace(/[\r\n]/g,' ')
+  console.error('::error::'+summary)
+  process.exitCode=1
+} finally {
+  await browser.close()
+}

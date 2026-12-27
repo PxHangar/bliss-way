@@ -6,6 +6,8 @@ permissions:
   contents: read
 jobs:
   verify:
+    outputs:
+      summary: ${{ steps.types.outputs.summary }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -20,12 +22,21 @@ jobs:
           node-version: 22
       - run: npm install
       - name: TypeScript
+        id: types
         shell: bash
         run: |
-          npm run typecheck -- --pretty false | sed -E 's|^(.+\.tsx?)\(([0-9]+),([0-9]+)\): (.+)|::error file=next-app/\1,line=\2,col=\3::\4|'
+          npm run typecheck -- --pretty false | tee "$RUNNER_TEMP/types" || {
+            echo "summary=$(grep 'error TS' "$RUNNER_TEMP/types" | cut -c1-140 | head -10 | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+            exit 1
+          }
+      - name: "TypeScript errors · ${{ steps.types.outputs.summary }}"
+        if: failure()
+        run: exit 1
       - run: npm run build
       - run: npm test --if-present
   database:
+    outputs:
+      summary: ${{ steps.browser.outputs.summary }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -53,3 +64,36 @@ jobs:
           for file in supabase/migrations/*.sql tests/policies.sql; do
             psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$file" 2> >(sed 's/^/::error::/' >&2)
           done
+      - name: Prepare browser tests
+        run: |
+          npm install
+          npx playwright install chromium
+      - name: Production build with local Supabase
+        run: |
+          source "$RUNNER_TEMP/local.env"
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$ANON_KEY"
+          npm run build
+      - name: Browser flows
+        id: browser
+        shell: bash
+        run: |
+          source "$RUNNER_TEMP/local.env"
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$ANON_KEY"
+          npm start -- --hostname 127.0.0.1 &
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3000/ >/dev/null
+          TEST_DB_URL="$DB_URL" npm run test:e2e 2>&1 | tee "$RUNNER_TEMP/browser" || {
+            echo "summary=$(grep '^::error::' "$RUNNER_TEMP/browser" | head -1 | cut -c10-340)" >> "$GITHUB_OUTPUT"
+            exit 1
+          }
+      - name: "Browser issue · ${{ steps.browser.outputs.summary }}"
+        if: failure()
+        run: exit 1
+  diagnostics:
+    if: failure()
+    needs: [verify, database]
+    runs-on: ubuntu-latest
+    name: "Check failures · ${{ needs.verify.outputs.summary }} ${{ needs.database.outputs.summary }}"
+    steps:
+      - run: echo "Review the failing checks in this run."
