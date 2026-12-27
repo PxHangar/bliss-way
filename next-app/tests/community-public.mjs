@@ -26,7 +26,12 @@ try{
   for(const [label,path] of [['feed','?p=forum'],['spaces','?p=forum&vista=spazi']]){
     try{
       const response=await page.goto(origin+path,{timeout:20000})
-      if(new URL(page.url()).origin!==new URL(origin).origin){signals.add(label+'-redirect');continue}
+      const current=new URL(page.url())
+      if(!process.argv.includes('--production')&&current.hostname==='vercel.com'&&/^\/(login|sso|auth)(\/|$)/.test(current.pathname)){
+        signals.add(label+'-vercel-login')
+        continue
+      }
+      if(current.origin!==new URL(origin).origin){signals.add(label+'-redirect');continue}
       if(!response?.ok()){signals.add(label+'-http-'+response?.status());continue}
       await page.locator('.portal,main [role=alert],main .notice').first().waitFor({timeout:15000}).catch(()=>{})
       if(await page.locator('.portal').count()){
@@ -42,4 +47,6 @@ try{
   await browser.close()
 }
 console.log('summary='+Array.from(signals).join(' '))
-if(!signals.has('feed-ready')||!signals.has('spaces-ready')||signals.has('runtime-error'))process.exitCode=1
+if(signals.has('feed-vercel-login')&&signals.has('spaces-vercel-login')){
+  console.error('::warning::Vercel login required. Public preview check skipped. See isolated browser tests.')
+} else if(!signals.has('feed-ready')||!signals.has('spaces-ready')||signals.has('runtime-error'))process.exitCode=1

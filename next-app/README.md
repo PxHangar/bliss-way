@@ -61,6 +61,8 @@ Compilare `.env.local` prima della build con `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_
 
 ## Community su installazioni esistenti
 
+Se è presente **solo** la migrazione iniziale, dopo il backup si può eseguire direttamente [upgrade-community.sql](scripts/upgrade-community.sql) nel SQL Editor del progetto. Lo script applica le migrazioni 0002, 0003 e 0004 in un'unica transazione e si ferma se trova un'installazione già aggiornata o parziale. Usarlo in alternativa ai tre file singoli. Chi gestisce la cronologia con la CLI deve usare le migrazioni singole. Per rigenerare il file dopo una modifica usare `node scripts/build-upgrade.mjs`.
+
 Se Supabase restituisce `PGRST205` per `community_spaces` o `PGRST202` per `forum_page`, la Community legge le tabelle iniziali con la sessione corrente e le relative policy RLS. Anche l'accesso al profilo verifica la sospensione tramite `active_member` se manca `my_profile`. I dinieghi di autorizzazione non attivano questa modalità. La pubblicazione non ripete gli inserimenti.
 
 Applicare comunque le migrazioni mancanti dalla seconda in poi per referenti, limiti di pubblicazione, funzioni amministrative, paginazione lato database e storico delle pratiche. Se gli oggetti sono presenti nel progetto giusto ma PostgREST non li trova, aggiornare la cache con `notify pgrst, 'reload schema';` nel SQL Editor. Evitare di rieseguire la migrazione iniziale. Per verificare una modifica aprire l'URL del branch aggiornato, perché gli URL di un singolo deploy Vercel restano associati a quella build.

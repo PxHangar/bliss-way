@@ -32,6 +32,7 @@ jobs:
         run: exit 1
       - run: npm run build
       - run: npm test --if-present
+      - run: node scripts/build-upgrade.mjs --check
   database:
     strategy:
       fail-fast: false
@@ -50,8 +51,15 @@ jobs:
         with:
           node-version: 22
       - uses: supabase/setup-cli@v1
+        id: cli
+        continue-on-error: true
         with:
           version: latest
+      - name: Install Supabase CLI from npm if the release download fails
+        if: steps.cli.outcome == 'failure'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cli" supabase@2
+          echo "$RUNNER_TEMP/cli/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Start isolated Auth, Postgres and PostgREST
         run: |
           cd "$RUNNER_TEMP"
@@ -99,6 +107,14 @@ jobs:
       - name: "Browser issue · ${{ steps.browser.outputs.summary }}"
         if: failure() && steps.browser.conclusion == 'failure'
         run: exit 1
+      - name: Upgrade the populated initial schema with the SQL Editor bundle
+        if: matrix.schema == 'initial'
+        run: |
+          source "$RUNNER_TEMP/local.env"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/upgrade-community.sql
+          test "$(psql "$DB_URL" -Atc "select count(*) from topics where closed")" = 1
+          test "$(psql "$DB_URL" -Atc "select count(*) from replies where hidden")" = 1
+          test "$(psql "$DB_URL" -Atc "select count(*) from profiles where suspended")" = 1
       - name: Check legacy CSV dry run and import
         if: always() && matrix.schema == 'migrated' && steps.browser.outcome != 'skipped'
         id: legacy
