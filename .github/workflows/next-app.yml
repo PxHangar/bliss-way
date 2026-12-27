@@ -83,10 +83,19 @@ jobs:
             echo "summary=$(grep '^::error::' "$RUNNER_TEMP/browser" | head -1 | cut -c10-340)" >> "$GITHUB_OUTPUT"
             exit 1
           }
+      - name: "Browser issue · ${{ steps.browser.outputs.summary }}"
+        if: failure() && steps.browser.conclusion == 'failure'
+        run: exit 1
       - name: Check legacy CSV dry run and import
+        if: always() && steps.browser.outcome != 'skipped'
+        id: legacy
+        shell: bash
         run: |
           source "$RUNNER_TEMP/local.env"
-          TEST_DB_URL="$DB_URL" node tests/import.mjs
-      - name: "Browser issue · ${{ steps.browser.outputs.summary }}"
-        if: failure()
+          TEST_DB_URL="$DB_URL" node tests/import.mjs 2>&1 | tee "$RUNNER_TEMP/import-test" || {
+            echo "summary=$(grep -m1 -E 'ERROR:|AssertionError' "$RUNNER_TEMP/import-test" | cut -c1-300)" >> "$GITHUB_OUTPUT"
+            exit 1
+          }
+      - name: "Legacy fixture · ${{ steps.legacy.outputs.summary }}"
+        if: failure() && steps.legacy.conclusion == 'failure'
         run: exit 1

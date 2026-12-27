@@ -7,11 +7,12 @@ set local search_path=pg_temp,public,pg_catalog;
 create schema bliss_legacy;
 revoke all on schema bliss_legacy from public,anon,authenticated;
 
-create table bliss_legacy.accounts(
+create temp table old_accounts(
  legacy_id bigint primary key, user_id uuid unique not null, legacy_name text not null,
  legacy_role text not null, suspended boolean not null, created_at timestamptz not null
 );
-\copy bliss_legacy.accounts from 'accounts.csv' with (format csv, header true)
+\copy old_accounts from 'accounts.csv' with (format csv, header true)
+create table bliss_legacy.accounts as select * from old_accounts;
 do $$
 begin
  if exists(
@@ -42,24 +43,24 @@ create table bliss_legacy.boards as
  select o.id as legacy_id,b.id as board_id from old_boards o join public.boards b using(name);
 
 create temp table old_topics(
- id bigint primary key, user_id bigint not null references bliss_legacy.accounts, category text not null references old_boards(name),
+ id bigint primary key, user_id bigint not null references old_accounts, category text not null references old_boards(name),
  title text not null, body text not null, created_at timestamptz not null, closed boolean not null, hidden boolean not null, pinned boolean not null
 );
 create temp table old_replies(
- id bigint primary key, topic_id bigint not null references old_topics, user_id bigint not null references bliss_legacy.accounts,
+ id bigint primary key, topic_id bigint not null references old_topics, user_id bigint not null references old_accounts,
  body text not null, created_at timestamptz not null, hidden boolean not null
 );
 create temp table old_reports(
- id bigint primary key, user_id bigint not null references bliss_legacy.accounts, topic_id bigint not null references old_topics,
+ id bigint primary key, user_id bigint not null references old_accounts, topic_id bigint not null references old_topics,
  reason text not null, resolved boolean not null, created_at timestamptz not null
 );
 create temp table old_journal(
- id bigint primary key, user_id bigint not null references bliss_legacy.accounts, body text not null, created_at timestamptz not null
+ id bigint primary key, user_id bigint not null references old_accounts, body text not null, created_at timestamptz not null
 );
 create temp table old_sessions(
- id bigint primary key, user_id bigint not null references bliss_legacy.accounts, minutes smallint not null, created_at timestamptz not null
+ id bigint primary key, user_id bigint not null references old_accounts, minutes smallint not null, created_at timestamptz not null
 );
-create temp table old_mods(board_id bigint not null references old_boards,user_id bigint not null references bliss_legacy.accounts);
+create temp table old_mods(board_id bigint not null references old_boards,user_id bigint not null references old_accounts);
 create temp table old_logs(id bigint primary key,actor_id bigint not null,action text not null,target text not null,created_at timestamptz not null);
 create temp table old_reserved(pattern text primary key);
 create temp table old_events(id bigint primary key,event text not null,created_at timestamptz not null);

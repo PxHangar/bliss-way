@@ -3,3 +3,10 @@
 node_modules/
 .next/
 *.tsbuildinfo
+
+# Private data exports and generated Next types
+*.csv
+bliss-journal.json
+next-env.d.ts
+playwright-report/
+test-results/

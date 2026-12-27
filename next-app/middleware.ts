@@ -32,4 +32,4 @@ export function middleware(request:NextRequest) {
   return response
 }
 
-export const config={matcher:['/','/index.php']}
+export const config={matcher:['/','/classic','/beyond','/index.php']}

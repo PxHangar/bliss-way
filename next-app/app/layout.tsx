@@ -1,8 +1,4 @@
 import type { Metadata } from 'next'
-import './style.css'
-import './experience.css'
-import './community.css'
-import './additions.css'
 
 export const metadata: Metadata = {
   title: 'Bliss Way',
