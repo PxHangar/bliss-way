@@ -1,0 +1,18 @@
+/* Behaviors from the personal workspace and accessibility variants. */
+.actions [aria-pressed=true]:not(.density) { color: white; background: var(--night) }
+.feedback { position: sticky; top: 8px; z-index: 3 }
+.feedback:empty { display: none }
+dialog:not(:has(.compose)) { border: 0; border-radius: var(--radius); padding: 28px; width: min(94vw,540px) }
+dialog:not(:has(.compose)) .index-links { margin-block: 16px }
+body:has(.focus-active) :is(.site-header,footer,.skip-link),
+main:has(.focus-active) > :not(.focus-active) { display: none }
+body:has(.focus-active) { background: var(--night) }
+main:has(.focus-active) { display: grid; align-content: center; padding: 0 }
+.account-tools a.account-name { display: block }
+button:disabled { opacity: .6; cursor: wait }
+#nota .actions, .thread .actions, .manage .actions { margin-block: 16px }
+.pages { flex-wrap: wrap }
+@media (max-width: 380px) {
+  .pages { gap: 8px }
+  .pages a { padding-inline: 9px }
+}
