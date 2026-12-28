@@ -1,5 +1,5 @@
 import {threadBoards} from './forum-data'
-import {Fragment,useState} from 'react'
+import {Fragment,useEffect,useRef,useState,type MouseEvent} from 'react'
 import {authLink,numberOf,type Query} from './routes'
 import {check,db,field,Loading,Pages,staff,useAction,useLoad,when,type Role,type Viewer} from './shared'
 import {areasOf,Author,canPost,Category,Heading,Icon,PortalNav,Unavailable} from './portal'
@@ -45,8 +45,16 @@ function Meta({post}:{post:Post}){
   return <div className="meta"><Author id={post.user_id} name={post.profiles.name} role={post.profiles.role}/><small>{when(post.created_at)}</small></div>
 }
 
-export default function Thread({q,me}:{q:Query;me:Viewer}){
-  const {data,failed,reload}=useLoad(()=>loadThread(q))
+type Panel={anchor:string;drafts:Map<string,string>}
+
+export default function Thread({q,me,panel}:{q:Query;me:Viewer;panel?:Panel}){
+  const {data,failed,reload}=useLoad(()=>loadThread(q),!panel)
+  const section=useRef<HTMLElement>(null)
+  useEffect(()=>{
+    if(!data?.topic||!panel?.anchor)return
+    const target=document.getElementById(panel.anchor)
+    if(target&&section.current?.contains(target))target.scrollIntoView({block:'start'})
+  },[data,panel?.anchor])
   const [copy,setCopy]=useState('Copia link')
   const reply=useAction(),report=useAction(),moderation=useAction()
   if(!data)return <Loading failed={failed} reload={reload}/>
@@ -55,17 +63,20 @@ export default function Thread({q,me}:{q:Query;me:Viewer}){
   const canReply=canPost(me,board)&&!topic.closed&&!topic.hidden
   const url='?p=topic&id='+topic.id
   const last=url+'&pagina=ultima#ultima'
-  function focus(){document.querySelector<HTMLTextAreaElement>('#rispondi textarea')?.focus()}
-  return <>
-    <Heading me={me} q={q}/>
-    <div className="portal reading">
-      <PortalNav boards={boards} me={me}/>
-      <section className="thread" id="inizio">
+  function focus(event:MouseEvent<HTMLAnchorElement>){
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+    event.preventDefault()
+    const field=section.current?.querySelector<HTMLTextAreaElement>('#rispondi textarea')
+    field?.scrollIntoView({block:'center'})
+    field?.focus({preventScroll:true})
+  }
+  const content=(
+      <section className="thread" id="inizio" ref={section}>
         <Category areas={areasOf(boards)} name={board.name} area={board.area}/>
         <h1>{topic.title}</h1>
         <button type="button" className="copy-link" aria-live="polite" onClick={async()=>{
           try{await navigator.clipboard.writeText(location.origin+'/'+url);setCopy('Link copiato')}
-          catch{setCopy('Copia il link dalla barra degli indirizzi')}
+          catch{setCopy(panel?'Apri la pagina intera per copiare il link':'Copia il link dalla barra degli indirizzi')}
         }}><Icon name="link"/><span>{copy}</span></button>
         {topic.hidden&&<p className="notice">Discussione nascosta</p>}
         <article className="post original"><Meta post={topic}/><p className="body">{topic.body}</p>
@@ -81,7 +92,7 @@ export default function Thread({q,me}:{q:Query;me:Viewer}){
         {moderation.notice}
         {replies.map((r,i)=><Fragment key={r.id}>
           {current===pages&&i===replies.length-1&&<span id="ultima"/>}
-          <article className="post" id={'risposta-'+r.id}>
+          <article className={panel?.anchor==='risposta-'+r.id?'post reading-target':'post'} id={'risposta-'+r.id}>
             <Meta post={r}/>
             {r.hidden&&<small>Risposta nascosta</small>}
             <p className="body">{r.body}</p>
@@ -94,10 +105,12 @@ export default function Thread({q,me}:{q:Query;me:Viewer}){
         <Pages current={current} pages={pages} params={{p:'topic',id:topic.id}} anchor="risposte"/>
         {canReply&&<form id="rispondi" method="post" onSubmit={reply.submit(async f=>{
           const row=check(await db().from('replies').insert({topic_id:topic.id,body:field(f,'body')}).select('id').single())
+          panel?.drafts.delete(q.id)
           location.assign(url+'&risposta='+row!.id+'#risposta-'+row!.id)
         })}>
           {reply.notice}
-          <label>La tua risposta<textarea name="body" required maxLength={12000}/></label>
+          <label>La tua risposta<textarea name="body" required maxLength={12000} defaultValue={panel?.drafts.get(q.id)}
+            onChange={e=>panel?.drafts.set(q.id,e.currentTarget.value)}/></label>
           <button disabled={reply.busy}>Pubblica risposta <span className="arrow" aria-hidden="true"/></button>
         </form>}
         {me&&!topic.hidden&&<details>
@@ -113,6 +126,13 @@ export default function Thread({q,me}:{q:Query;me:Viewer}){
           </form>
         </details>}
       </section>
+  )
+  if(panel)return content
+  return <>
+    <Heading me={me} q={q}/>
+    <div className="portal reading">
+      <PortalNav boards={boards} me={me}/>
+      {content}
       <aside className="rail">
         <nav className="jumps" aria-label="In questa discussione">
           <h2>In questa discussione</h2><a href="#inizio">Messaggio iniziale</a>

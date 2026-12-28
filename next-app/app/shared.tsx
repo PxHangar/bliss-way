@@ -37,7 +37,7 @@ export function check<R extends {data:unknown;error:unknown}>(res:R):R['data'] {
   return res.data
 }
 
-export function useLoad<T>(load:()=>Promise<T>) {
+export function useLoad<T>(load:()=>Promise<T>,scrollToHash=true) {
   // Native page links and a key per authenticated identity bound this request to a single view.
   const [data,setData] = useState<T>()
   const [failed,setFailed] = useState(false)
@@ -49,7 +49,7 @@ export function useLoad<T>(load:()=>Promise<T>) {
       if(!live) return
       setData(result)
       const anchor = location.hash.slice(1)
-      if(anchor && !version) requestAnimationFrame(()=>document.getElementById(anchor)?.scrollIntoView())
+      if(scrollToHash && anchor && !version) requestAnimationFrame(()=>document.getElementById(anchor)?.scrollIntoView())
     }).catch(()=>{if(live){setFailed(true);setData(undefined)}})
     return ()=>{live=false}
   },[version])

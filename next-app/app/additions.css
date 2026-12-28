@@ -2,8 +2,8 @@
 .actions [aria-pressed=true]:not(.density) { color: white; background: var(--night) }
 .feedback { position: sticky; top: 8px; z-index: 3 }
 .feedback:empty { display: none }
-dialog:not(:has(.compose)) { border: 0; border-radius: var(--radius); padding: 28px; width: min(94vw,540px) }
-dialog:not(:has(.compose)) .index-links { margin-block: 16px }
+dialog:not(.reader):not(:has(.compose)) { border: 0; border-radius: var(--radius); padding: 28px; width: min(94vw,540px) }
+dialog:not(.reader):not(:has(.compose)) .index-links { margin-block: 16px }
 body:has(.focus-active) :is(.site-header,footer,.skip-link),
 main:has(.focus-active) > :not(.focus-active) { display: none }
 body:has(.focus-active) { background: var(--night) }

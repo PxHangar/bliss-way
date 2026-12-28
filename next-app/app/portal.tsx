@@ -17,6 +17,7 @@ const icons={
         'diary':'M5 20V5a2 2 0 0 1 2-2h12v14H7a2 2 0 0 0 0 4h12v-4 M9 8h6',
         'next':'M5 12h14 M13 6l6 6-6 6',
         'pulse':'M2 12h4l3-7 5 14 3-7h5',
+        'back':'M20 12H4 M10 6l-6 6 6 6',
         'link':'M10 14l4-4 M9 7l2-2a5.65 5.65 0 0 1 8 8l-2 2 M15 17l-2 2a5.65 5.65 0 0 1-8-8l2-2',
 }
 export function Icon({name}:{name:keyof typeof icons}){
@@ -39,6 +40,19 @@ export function Category({areas,area,name}:{areas:string[];area:string;name:stri
 }
 export function Heading({q,me,params={},open}:{q:Query;me:Viewer;params?:Query;open?:()=>void}){
   const thread=q.p==='topic'
+  const input=useRef<HTMLInputElement>(null)
+  useEffect(()=>{
+    function focusSearch(e:KeyboardEvent){
+      if(e.key!=='/'||e.metaKey||e.ctrlKey||e.altKey||e.defaultPrevented)return
+      if(e.target instanceof Element&&e.target.closest('input,textarea,select,[contenteditable]'))return
+      if(document.querySelector('dialog[open]'))return
+      e.preventDefault()
+      input.current?.focus()
+      input.current?.select()
+    }
+    document.addEventListener('keydown',focusSearch)
+    return ()=>document.removeEventListener('keydown',focusSearch)
+  },[])
   const hint=params.vista==='spazi'?'Cerca uno spazio':params.vista==='mie'?'Cerca tra le tue conversazioni':
     params.board?'Cerca nello spazio':params.area?'Cerca nell’area':'Cerca nella community'
   const label=params.vista==='spazi'?hint:'Cerca per titolo, testo, autore o spazio'
@@ -48,7 +62,8 @@ export function Heading({q,me,params={},open}:{q:Query;me:Viewer;params?:Query;o
       <input type="hidden" name="p" value="forum"/>
       {Object.entries(params).map(([k,v])=>v&&<input type="hidden" key={k} name={k} value={v}/>)}
       <label htmlFor="query" className="sr-only">{label}</label>
-      <input id="query" type="search" name="q" defaultValue={thread?'':q.q} maxLength={100} placeholder={hint} title={label}/>
+      <input ref={input} aria-keyshortcuts="/" id="query" type="search" name="q" defaultValue={thread?'':q.q} maxLength={100} placeholder={hint} title={label}/>
+      <kbd aria-hidden="true">/</kbd>
       <button type="submit" aria-label="Cerca"><Icon name="search"/></button>
     </form>
     {open?<a className="btn" href="#nuova" aria-label="Nuova discussione" aria-haspopup="dialog" onClick={e=>{e.preventDefault();open()}}>
