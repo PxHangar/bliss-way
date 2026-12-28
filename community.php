@@ -45,6 +45,7 @@ $names = array_column($scope, 'name');
 $marks = implode(',',array_fill(0,count($names),'?'));
 $stats = $voices = $mods = $directory = $topics = [];
 $total = 0;
+$overview = !$params && $order==='recenti' && $requested===1;
 
 if ($names && !$selected) {
     $totals = q("SELECT b.name AS category, COUNT(DISTINCT t.id) AS topics, COUNT(r.id) AS replies,
@@ -74,8 +75,10 @@ if ($names && $spaces) {
     $unanswered = 't.closed=0 AND b.active=1 AND NOT EXISTS
                    (SELECT 1 FROM replies r WHERE r.topic_id=t.id AND r.hidden=0)';
     if (!$staff) $unanswered .= " AND b.post_access='member'";
-    $voices = q("SELECT t.id,t.title,u.name $from $where AND $unanswered AND t.user_id<>?
-                 ORDER BY t.created_at DESC,t.id DESC LIMIT 5",[...$names,$uid])->fetchAll();
+    if ($overview) {
+        $voices = q("SELECT t.id,t.title,u.name $from $where AND $unanswered AND t.user_id<>?
+                     ORDER BY t.created_at DESC,t.id DESC LIMIT 5",[...$names,$uid])->fetchAll();
+    }
     if ($order==='aperte') $where .= " AND $unanswered";
     if ($mine) {
         $where .= ' AND (t.user_id=? OR EXISTS
@@ -91,7 +94,7 @@ if ($names && $spaces) {
     $current = min($pages,$requested);
     $offset = ($current-1)*$perPage;
     $sort = $order==='discusse' ? 'replies DESC' : 't.pinned DESC';
-    $topics = q("SELECT t.id,t.user_id,t.title,t.created_at,t.pinned,t.closed,b.name AS category,u.name,u.role,
+    $topics = q("SELECT t.id,t.user_id,t.title,t.created_at,t.pinned,t.closed,b.active,b.post_access,b.name AS category,u.name,u.role,
         SUBSTR(t.body,1,300) AS preview,
         (SELECT COUNT(*) FROM replies r WHERE r.topic_id=t.id AND r.hidden=0) AS replies,
         COALESCE(lr.created_at,t.created_at) AS latest, lr.id AS last_id,
@@ -103,9 +106,10 @@ if ($names && $spaces) {
 
 forumHeading($searchParams, $search, (bool)$writable);
 ?>
-<div class="portal <?=$spaces?'directory':(!$params && $order==='recenti' && $requested===1?'overview':'')?>">
+<div class="portal <?=$spaces?'directory':($overview?'overview':'')?>">
     <?php portalNav($spaces?'spazi':($mine?'mie':($area!==''||$selected?'':'feed')), $area); ?>
     <div class="stream">
+        <?php if ($overview) listeningPanel($voices); ?>
         <?php if ($selected || $area!=='' || $mine): ?>
             <div class="scope">
                 <a href="<?=$spaces?'?p=forum&amp;vista=spazi':'?p=forum'?>">← <?=$spaces?'Tutti gli spazi':'Bacheca'?></a>
@@ -116,8 +120,9 @@ forumHeading($searchParams, $search, (bool)$writable);
         <?php endif; ?>
         <?php if ($selected && !$selected['active']): ?><p class="notice">Spazio archiviato. Puoi leggere le discussioni esistenti.</p>
         <?php elseif ($selected && !$staff && $selected['post_access']==='staff'): ?><p class="notice">In questo spazio può scrivere solo lo staff.</p><?php endif; ?>
-        <?php if ($search!==''): ?>
-            <p class="search-term">Risultati per “<?=e($search)?>” <a href="<?=e(forumUrl($searchParams))?>#elenco">Cancella ricerca</a></p>
+        <?php if ($search!==''):
+            $matchesCount = $spaces ? array_sum(array_map('count',$directory)) : $total; ?>
+            <p class="search-term" role="status"><span><?=$matchesCount?> <?=$matchesCount===1?'risultato':'risultati'?> per “<?=e($search)?>”</span> <a href="<?=e(forumUrl($searchParams))?>#elenco">Cancella ricerca</a></p>
         <?php endif; ?>
         <?php if ($spaces): ?>
             <?php foreach ($directory as $group=>$items): ?>
@@ -165,21 +170,25 @@ forumHeading($searchParams, $search, (bool)$writable);
     </div>
     <?php if (!$spaces): ?>
         <aside class="rail" aria-label="Scopri la community">
-            <?php listeningPanel($voices); ?>
             <?php if (!$selected && $stats): ?>
                 <div class="active-spaces">
                     <h2>Spazi attivi</h2>
-                    <p>Ultima attività · Discussioni</p>
+
                     <?php foreach ($stats as $name=>$row): ?>
                         <a href="<?=e(forumUrl(['board'=>$name]))?>" class="<?=areaTone($byName[$name]['area'])?>">
                             <span class="boardicon" aria-hidden="true"><?=e($byName[$name]['icon'])?></span>
-                            <?=e($name)?><span class="count"><?=(int)$row['topics']?></span>
+                            <?=e($name)?><span class="count"><?=(int)$row['topics']?><span class="sr-only"> discussioni</span></span>
                         </a>
                     <?php endforeach; ?>
                     <a class="all" href="?p=forum&amp;vista=spazi">Tutti gli spazi <span class="arrow" aria-hidden="true"></span></a>
                 </div>
             <?php endif; ?>
+            <?php activityLinks($topics); ?>
+            <?php if ($selected): ?>
+                <a class="all" href="?p=forum&amp;vista=spazi">Tutti gli spazi <span class="arrow" aria-hidden="true"></span></a>
+            <?php endif; ?>
         </aside>
+        <?php discussionReader(); ?>
     <?php endif; ?>
 </div>
 
@@ -189,8 +198,15 @@ forumHeading($searchParams, $search, (bool)$writable);
         <label>Spazio<select name="category" required>
             <?php foreach ($writable as $b): ?><option <?=($_POST['category']??'')===$b['name']?'selected':''?>><?=e($b['name'])?></option><?php endforeach; ?>
         </select></label>
-        <label>Titolo<input name="title" value="<?=e($_POST['title']??'')?>" required maxlength="180"></label>
-        <label>Messaggio<textarea name="body" required maxlength="12000" rows="6"><?=e($_POST['body']??'')?></textarea></label>
+        <label>Titolo<input placeholder="Di cosa vuoi parlare?" name="title" value="<?=e($_POST['title']??'')?>" required maxlength="180"></label>
+        <label>Messaggio<textarea placeholder="Condividi una domanda o un’esperienza…" name="body" required maxlength="12000" rows="6"><?=e($_POST['body']??'')?></textarea></label>
+        <div class="compose-tools" hidden>
+            <button type="button" aria-pressed="false">Anteprima</button>
+            <span class="length"></span>
+        </div>
+        <article class="compose-preview" hidden>
+            <small></small><h3></h3><p class="body"></p>
+        </article>
         <button name="action" value="topic">Pubblica discussione <span class="arrow" aria-hidden="true"></span></button>
     </form>
 <?php endif; ?>

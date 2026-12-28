@@ -63,8 +63,8 @@ function brand(): void { ?>
     <link rel="stylesheet" href="assets/experience.css?v=072">
     <script defer src="assets/ux.js?v=071"></script>
     <?php if ($page==='forum' || $page==='topic'): ?>
-        <link rel="stylesheet" href="assets/community.css?v=073">
-        <script defer src="assets/community.js?v=073"></script>
+        <link rel="stylesheet" href="assets/community.css?v=074">
+        <script defer src="assets/community.js?v=074"></script>
     <?php endif; ?>
     <?php if ($page==='practice'): ?><script defer src="assets/timer.js?v=071"></script><?php endif; ?>
     <?php if ($page==='home'): ?><script defer src="assets/flow.js?v=072"></script><?php endif; ?>
