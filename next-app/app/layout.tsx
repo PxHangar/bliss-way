@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.VERCEL_ENV==='preview' && process.env.VERCEL_URL
+    ? 'https://'+process.env.VERCEL_URL : 'https://www.blissway.it'),
   title: 'Bliss Way',
   description: 'Una via aperta di ricerca interiore.',
   icons: { icon: '/assets/bw.svg' }

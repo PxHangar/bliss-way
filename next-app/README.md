@@ -2,6 +2,8 @@
 
 L'applicazione è in `next-app` sul branch `migration-nextjs`. Il codice PHP nella radice resta il riferimento storico. Per i contenuti del percorso vedi [The Bliss Way Handbook](docs/BLISS-HANDBOOK.md).
 
+Per il nuovo monogramma, le interazioni, il confronto con altri siti e le schermate di collaudo vedi [Portale e Community](docs/DESIGN.md).
+
 ## Riferimenti della migrazione
 
 | Branch PHP | Elementi utilizzati |
@@ -14,7 +16,7 @@ L'applicazione è in `next-app` sul branch `migration-nextjs`. Il codice PHP nel
 | `feature/bliss-evolution-path` | Metodo, ciclo BLISS, dodici settimane, sei giorni di sintesi e schede personali |
 | `design/bliss-evolution-ui` | Riferimento principale del 26 dicembre 2026. Home, navigazione, stile, DM Sans, timer in cinque fasi, portale Community e discussioni |
 
-Il percorso principale è `/`. I link originali `?p=practice&min=5#studio`, `?p=forum&vista=spazi`, `?p=topic&id=…&risposta=…`, `?p=journal`, `?p=space` e `?p=admin` funzionano anche passando da `/index.php`. I link dalle due home storiche aprono le sezioni attuali. Gli identificativi dei messaggi importati possono cambiare. Vedi [Importazione MySQL](docs/IMPORTAZIONE.md).
+La home attuale integra il nuovo selettore della durata. Il percorso principale è `/`. I link originali `?p=practice&min=5#studio`, `?p=forum&vista=spazi`, `?p=topic&id=…&risposta=…`, `?p=journal`, `?p=space` e `?p=admin` funzionano anche passando da `/index.php`. I link dalle due home storiche aprono le sezioni attuali. Gli identificativi dei messaggi importati possono cambiare. Vedi [Importazione MySQL](docs/IMPORTAZIONE.md).
 
 ## Avvio
 

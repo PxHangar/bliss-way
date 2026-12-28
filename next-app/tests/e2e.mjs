@@ -52,6 +52,8 @@ try {
   await visit('home')
   await page.locator('.sculpture.drawn').waitFor()
   assert.ok(await page.locator('.site-header .mark').isVisible())
+  assert.match(await page.locator('meta[property="og:image"]').first().getAttribute('content'),/opengraph-image/)
+  assert.match(await page.locator('link[rel="icon"][href*="bw.svg"]').first().getAttribute('href'),/bw\.svg/)
   await button('Anima la forma').click()
   await button('Ferma la forma').click()
   const art=()=>page.locator('.sculpture canvas').evaluate(node=>{

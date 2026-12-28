@@ -35,12 +35,27 @@ try{
       if(!response?.ok()){signals.add(label+'-http-'+response?.status());continue}
       await page.locator('.portal,main [role=alert],main .notice').first().waitFor({timeout:15000}).catch(()=>{})
       if(await page.locator('.portal').count()){
+        if(label==='feed'){
+          const updated=await page.locator('.site-header svg.mark').isVisible()&&await page.locator('.portal-stats').isVisible()
+          signals.add(updated?'community-new-design':'community-previous-design')
+        }
         const rendered=await page.locator(label==='feed'?'.topics,.empty':'.boardcard').count()
         signals.add(label+(rendered?'-ready':'-empty'))
       } else if(await page.locator('main [role=alert]').count())signals.add(label+'-error')
       else if(await page.locator('main .notice').count())signals.add(label+'-configuration')
       else signals.add(label+'-unavailable')
     } catch { signals.add(label+'-unreachable') }
+  }
+  if(signals.has('feed-ready')){
+    try{
+      await page.goto(origin+'?p=home',{timeout:20000})
+      if(new URL(page.url()).origin===new URL(origin).origin){
+        await page.locator('.sculpture.drawn').waitFor({timeout:8000})
+        const picker=await page.locator('.time-picker input').count()
+        const updated=picker===3&&await page.locator('.site-header svg.mark').isVisible()
+        signals.add(updated?'home-new-design':'home-previous-design')
+      }
+    } catch { signals.add('home-unavailable') }
   }
   await Promise.all(pending)
 } finally {
