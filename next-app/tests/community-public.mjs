@@ -54,6 +54,10 @@ try{
         const picker=await page.locator('.time-picker input').count()
         const updated=picker===3&&await page.locator('.site-header svg.mark').isVisible()
         signals.add(updated?'home-new-design':'home-previous-design')
+        const footer=await page.locator('footer').first().innerText({timeout:3000})
+        if(/Progetto contemplativo indipendente/i.test(footer)){
+          signals.add(/versione pilota/i.test(footer)?'footer-previous':'footer-updated')
+        }
       }
     } catch { signals.add('home-unavailable') }
   }

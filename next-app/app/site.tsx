@@ -145,7 +145,7 @@ export default function Site({query}:{query:Query}){
         <Content key={dynamic?me?.id+':'+me?.role:q.p} q={q} me={me} title={title}/>}
     </main>
     <footer><div className="wrap"><Brand/>
-      <span>Progetto contemplativo indipendente · Versione pilota</span>
+      <span>Progetto contemplativo indipendente</span>
       <nav aria-label="Piè di pagina"><a href="?p=manifesto">Manifesto</a><a href="?p=forum">Community</a><a href="?p=research">Ricerca</a><a href="#main-content">Torna su ↑</a></nav>
     </div></footer>
   </>
