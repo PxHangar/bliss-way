@@ -107,6 +107,14 @@ jobs:
       - name: "Browser issue · ${{ steps.browser.outputs.summary }}"
         if: failure() && steps.browser.conclusion == 'failure'
         run: exit 1
+      - name: Keep public desktop and mobile layouts for design review
+        if: always() && matrix.schema == 'migrated' && steps.browser.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bliss-way-layouts
+          path: ${{ runner.temp }}/layouts/*.png
+          retention-days: 7
+          if-no-files-found: warn
       - name: Upgrade the populated initial schema with the SQL Editor bundle
         if: matrix.schema == 'initial'
         run: |

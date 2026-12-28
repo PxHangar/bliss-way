@@ -1,6 +1,7 @@
 import {createClient, type SupabaseClient} from '@supabase/supabase-js'
 import {useEffect, useRef, useState, type FormEvent} from 'react'
 import {link} from './routes'
+import Monogram from './monogram'
 
 export type Role = 'member'|'moderator'|'admin'|'founder'
 export type Profile = {id:string; name:string; role:Role; suspended:boolean}
@@ -86,7 +87,7 @@ export function useAction(){
 export class InputError extends Error {}
 
 export function Loading({failed,reload}:{failed:boolean;reload:()=>void}){
-  return failed ? <p className="notice error" role="alert">Dati non disponibili. <button onClick={reload}>Riprova</button></p> : <p role="status">Caricamento…</p>
+  return failed ? <p className="notice error" role="alert">Dati non disponibili. <button onClick={reload}>Riprova</button></p> : <p role="status" className="loading"><Monogram/>Caricamento…</p>
 }
 
 export async function spaces():Promise<Space[]> {

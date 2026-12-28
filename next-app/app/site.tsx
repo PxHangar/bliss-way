@@ -9,17 +9,19 @@ import {Journal,Personal} from './journal'
 import Community from './community'
 import Administration from './admin'
 import {authLink,normalize,titles,type Query} from './routes'
+import {Icon} from './portal'
+import Monogram from './monogram'
 import {Badge,configured,db,staff,type Viewer} from './shared'
 
 function Brand(){
   return <a className="brand" href="?p=home" aria-label="Bliss Way, home">
-    <img className="mark" src="/assets/symbol.svg" width="80" height="64" alt=""/>
+    <Monogram/>
     <span>Bliss Way</span>
   </a>
 }
 
 function Header({q,me,pending}:{q:Query;me:Viewer;pending:boolean}){
-  const [mobile,setMobile]=useState(false)
+  const [mobile,setMobile]=useState(false) // Also hide the compact menu via CSS before hydration.
   const [open,setOpen]=useState(false)
   const [term,setTerm]=useState('')
   const more=useRef<HTMLDetailsElement>(null)
@@ -55,18 +57,23 @@ function Header({q,me,pending}:{q:Query;me:Viewer;pending:boolean}){
     }
   },[])
   const nav=(p:string)=><a key={p} href={'?p='+p} aria-current={q.p===p||(p==='forum'&&q.p==='topic')?'page':undefined}>{titles.get(p)}</a>
-  const results=[...titles.keys()].slice(0,10).filter(p=>normalize(titles.get(p)+' '+p).includes(normalize(term.trim())))
+  const keywords:Record<string,string>={
+    practice:'timer medita respiro sessione',forum:'forum discussioni spazi conversazioni',journal:'nota scrivere riflessione',
+    evolution:'percorso 90 giorni metodo',library:'atlante libri leggere tradizioni',space:'storico sessioni',lab:'laboratorio'
+  }
+  const results=[...titles.keys()].slice(0,10).filter(p=>normalize([titles.get(p),p,keywords[p]].join(' ')).includes(normalize(term.trim())))
   return <>
     <a className="skip-link" href="#main-content">Vai al contenuto</a>
-    <header className="site-header"><div className="wrap header-inner">
+    <header className="site-header" data-open={open}><div className="wrap header-inner">
       <Brand/>
+      <button className="find" aria-label="Ricerca rapida" title="Ricerca rapida (Ctrl K)" aria-keyshortcuts="Control+k Meta+k" type="button" onClick={showSearch}><Icon name="search"/></button>
       <button type="button" ref={toggle} className="menu-toggle outline" aria-controls="primary-nav" aria-expanded={open} hidden={!mobile} onClick={()=>setOpen(!open)}>{open?'Chiudi':'Menu'}</button>
       <nav id="primary-nav" aria-label="Navigazione principale" hidden={mobile&&!open}>
         {['home','practice','evolution','journal','forum'].map(nav)}
         <details ref={more} className="more-nav">
           <summary>Esplora</summary>
           <div>{['manifesto','library','lab','research','space'].map(nav)}
-            <button type="button" className="password-toggle" onClick={showSearch}>Cerca · Ctrl K</button>
+
           </div>
         </details>
         <div className="account-tools">
@@ -86,10 +93,16 @@ function Header({q,me,pending}:{q:Query;me:Viewer;pending:boolean}){
         </div>
       </nav>
     </div></header>
-    <dialog ref={quick} aria-label="Ricerca rapida">
+    <dialog className="quick-search" ref={quick} aria-label="Ricerca rapida" onKeyDown={e=>{
+      if(!['ArrowDown','ArrowUp'].includes(e.key))return
+      e.preventDefault()
+      const items=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('input,a'))
+      items[(items.indexOf(e.target as HTMLElement)+(e.key==='ArrowDown'?1:-1)+items.length)%items.length]?.focus()
+    }}>
       <label>Cerca<input type="search" value={term} onChange={e=>setTerm(e.target.value)}
-        onKeyDown={e=>{if(e.key==='ArrowDown'){e.preventDefault();quick.current?.querySelector('a')?.focus()}}}/></label>
-      <span role="status">{results.length} risultati</span>
+        placeholder="Timer, diario, discussioni…"
+        onKeyDown={e=>{if(e.key==='Enter'&&results.length){e.preventDefault();quick.current?.querySelector('a')?.click()}}}/></label>
+      <span role="status">{results.length===0?'Nessuna sezione trovata':results.length===1?'1 risultato':results.length+' risultati'}</span>
       <nav className="index-links">{results.map(nav)}</nav>
       <button className="outline" onClick={()=>quick.current?.close()}>Chiudi</button>
     </dialog>
@@ -122,7 +135,7 @@ export default function Site({query}:{query:Query}){
   const dynamic=forum||['journal','admin','space','password'].includes(q.p)
   return <>
     <Header q={q} me={me} pending={pending}/>
-    <main id="main-content" tabIndex={-1} className={'wrap '+(q.p==='home'?'home':forum?'community':'')}>
+    <main data-page={q.p} id="main-content" tabIndex={-1} className={'wrap '+(q.p==='home'?'home':forum?'community':'')}>
       {q.p!=='home'&&!forum&&<nav className="breadcrumb" aria-label="Percorso">
         <a href="?p=home">Home</a><span aria-current="page">{title}</span>
       </nav>}

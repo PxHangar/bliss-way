@@ -55,7 +55,7 @@ export default function Meditation({q,me}:{q:Query;me:Viewer}){
       <small>BLISS WAY / PRATICA</small><h1>Bliss Meditation</h1>
       <p>Cinque fasi, dal corpo alla vita quotidiana. Protocollo pilota 0.2, non clinicamente validato.</p>
     </section>
-    <section id="studio" className={'panel meditation-studio'+(immersive?' focus-active':'')} aria-labelledby="studio-title">
+    <section id="studio" className={'panel meditation-studio time-'+minutes+(immersive?' focus-active':'')} aria-labelledby="studio-title">
       <div className="studio-copy">
         <small>LA TUA SESSIONE</small><h2 id="studio-title">Uno spazio per te.</h2>
         <p>Scegli la durata. Puoi fermarti quando vuoi, soprattutto se provi disagio.</p>
@@ -70,6 +70,13 @@ export default function Meditation({q,me}:{q:Query;me:Viewer}){
       </div>
       <div className="studio-timer">
         <div className="timer-dial">
+          <svg className="phase-ring" viewBox="0 0 300 300" fill="none" aria-hidden="true">
+            <circle cx="150" cy="150" r="141" stroke="#424244" strokeWidth="2"/>
+            <circle cx="150" cy="150" r="141" pathLength="100" stroke="currentColor" strokeWidth="3" strokeLinecap="round"
+              strokeDasharray={100*elapsed/total+' 100'} transform="rotate(-90 150 150)"/>
+            {duration.map((_,i)=><path key={i} d="M150 2v14" stroke="currentColor" strokeWidth="2"
+              transform={'rotate('+(360*duration.slice(0,i).reduce((a,b)=>a+b,0)/minutes)+' 150 150)'}/>)}
+          </svg>
           <span id="phase-label">{!remaining?'Sessione conclusa':!elapsed&&!running?'Pronto per iniziare':names[phase]}</span>
           <div id="clock" role="timer" aria-label="Tempo rimanente">{String(Math.floor(sec/60)).padStart(2,'0')}:{String(sec%60).padStart(2,'0')}</div>
           <small>Un momento alla volta</small>

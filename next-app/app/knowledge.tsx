@@ -1,3 +1,4 @@
+import {Figure} from './figure'
 import {useState} from 'react'
 import {normalize} from './routes'
 import {check,db,field,useAction,type Viewer} from './shared'
@@ -18,7 +19,7 @@ export function Library(){
   const visible=books.map(([name,desc,book,topics],i)=>({name,desc,book,topics,i})).filter(b=>
     (topic==='all'||b.topics.split(' ').includes(topic))&&normalize([b.name,b.desc,b.book].join(' ')).includes(normalize(term.trim())))
   return <>
-    <section className="editorial-intro section-panorama panorama-library">
+    <section className="editorial-intro section-panorama panorama-library"><Figure kind="journal"/>
       <small>BLISS WAY / CONOSCENZA</small><h1>Bliss Library</h1><p>Studiare le tradizioni nel loro contesto, senza confonderne le differenze.</p>
     </section>
     <section className="section" aria-labelledby="atlas-title">
@@ -42,7 +43,7 @@ export function Library(){
 export function Lab({me}:{me:Viewer}){
   const {notice,busy,submit}=useAction()
   return <>
-    <section className="editorial-intro section-panorama panorama-lab">
+    <section className="editorial-intro section-panorama panorama-lab"><Figure kind="path"/>
       <small>BLISS WAY / SPERIMENTAZIONE</small><h1>Bliss Lab</h1><p>Un metodo che impara dall’esperienza.</p>
     </section>
     <p><a href="?p=evolution">Esplora il protocollo Bliss Evolution →</a></p>
@@ -69,7 +70,7 @@ export function Lab({me}:{me:Viewer}){
 
 export function Research(){
   return <>
-    <section className="editorial-intro section-panorama panorama-research">
+    <section className="editorial-intro section-panorama panorama-research"><Figure kind="forum"/>
       <small>BLISS WAY / EVIDENZE</small><h1>Bliss Research</h1><p>Conoscere, distinguere, verificare.</p>
     </section>
     <p>Distinguere ipotesi filosofiche, testimonianze e risultati scientifici. La pratica non sostituisce cure mediche o psicologiche.</p>

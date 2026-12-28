@@ -1,67 +1,57 @@
-import Script from 'next/script'
+import {useState} from 'react'
+import {Current} from './current'
+import {Figure} from './figure'
 
+const durations=[5,10,20]
 export function Home() {
+  const [mode,setMode]=useState(0)
+  const minutes=durations[mode]
   return <>
-    <Script src="/assets/flow.js" />
-    <section className="hero" aria-labelledby="home-title">
-        <div className="hero-copy">
-            <div className="eyebrow"><span className="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>L’arte di vivere consapevolmente</div>
-            <h1 id="home-title">Abita il<br/><em>presente.</em></h1>
-            <p>Meditazione, diario e dialogo per esplorare la tua esperienza quotidiana. Una via aperta, senza dogmi.</p>
-            <div className="actions">
-                <a className="btn" href="?p=evolution#percorso">Inizia il percorso <span className="arrow" aria-hidden="true"></span></a>
-                <a className="outline" href="?p=practice#studio"><span className="play" aria-hidden="true"></span>Medita ora</a>
-            </div>
-        </div>
-        <div className="sculpture" aria-hidden="true">
-            <img className="mark" src="/assets/symbol.svg?v=072" width="80" height="64" alt=""/>
-            <canvas id="flow" width="650" height="500"></canvas>
-        </div>
+    <section className={'hero time-'+minutes} aria-labelledby="home-title">
+      <div className="hero-copy">
+        <div className="eyebrow"><span className="signal" aria-hidden="true"><i/><i/><i/><i/><i/></span>L’arte di vivere consapevolmente</div>
+        <h1 id="home-title">Abita il<br/><em>presente<span>.</span></em></h1>
+        <p>Meditazione, diario e dialogo per esplorare la tua esperienza quotidiana. Una via aperta, senza dogmi.</p>
+      </div>
+      <Current mode={mode}/>
+      <div className="time-actions">
+        <fieldset className="time-picker">
+          <legend className="sr-only">Durata della meditazione</legend>
+          {durations.map((n,i)=><label key={n}>
+            <input type="radio" name="minutes" value={n} checked={mode===i} onChange={()=>setMode(i)}/>
+            <span>{n} min</span>
+          </label>)}
+        </fieldset>
+        <a className="btn go" href={'?p=practice&min='+minutes+'#studio'} aria-label={'Medita per '+minutes+' minuti'}>
+          <span className="play" aria-hidden="true"/>Medita ora
+        </a>
+      </div>
     </section>
     <nav className="pathways" aria-label="Spazi di Bliss Way">
-        <div className="path-practice">
-            <a className="path-title" href="?p=practice">
-                <svg className="glyph" viewBox="0 0 52 48" aria-hidden="true">
-                    <circle cx="26" cy="9" r="6"/>
-                    <path d="M3 19C5 32 15 43 26 43S47 32 49 19M12 19C13 26 20 34 26 34S39 26 40 19M21 19Q26 30 31 19"/>
-                </svg>
-                <span className="arrow ne" aria-hidden="true"></span>
-                Meditazione
-            </a>
-            <div className="quick-links">
-                {[5,10,20].map(n =>
-                      <a key={n} href={`?p=practice&min=${n}#studio`} aria-label={`Medita per ${n} minuti`}>{n} min</a>
-                    )}
-            </div>
+      <div className="path-evolution">
+        <Figure kind="path"/>
+        <a className="path-title" href="?p=evolution">Evolution<span className="arrow ne" aria-hidden="true"/></a>
+        <div className="quick-links">
+          <a href="?p=evolution#percorso">Inizia il percorso</a>
+          <a href="?p=evolution#metodo">Metodo</a>
         </div>
-        <div className="path-journal">
-            <a className="path-title" href="?p=journal">
-                <svg className="glyph" viewBox="0 0 52 48" aria-hidden="true">
-                    <circle cx="39" cy="9" r="6"/>
-                    <path d="M4 23C28 23 10 5 31 5M4 33C30 33 19 15 32 15M4 43C39 43 26 23 47 23"/>
-                </svg>
-                <span className="arrow ne" aria-hidden="true"></span>
-                Diario personale
-            </a>
-            <div className="quick-links">
-                <a href="?p=journal&amp;sezione=nota#nota">Nota libera</a>
-                <a href="?p=journal&amp;sezione=riflessione#riflessione">Riflessione</a>
-            </div>
+      </div>
+      <div className="path-journal">
+        <Figure kind="journal"/>
+        <a className="path-title" href="?p=journal">Diario personale<span className="arrow ne" aria-hidden="true"/></a>
+        <div className="quick-links">
+          <a href="?p=journal&sezione=nota#nota">Nota libera</a>
+          <a href="?p=journal&sezione=riflessione#riflessione">Riflessione</a>
         </div>
-        <div className="path-forum">
-            <a className="path-title" href="?p=forum">
-                <svg className="glyph" viewBox="0 0 52 48" aria-hidden="true">
-                    <circle cx="13" cy="12" r="6"/><circle cx="39" cy="12" r="6"/>
-                    <path d="M2 32Q13 14 26 32T50 32M2 32Q13 50 26 32T50 32"/>
-                </svg>
-                <span className="arrow ne" aria-hidden="true"></span>
-                Community
-            </a>
-            <div className="quick-links">
-                <a href="?p=forum#elenco">Discussioni</a>
-                <a href="?p=forum&amp;vista=spazi#elenco">Spazi</a>
-            </div>
+      </div>
+      <div className="path-forum">
+        <Figure kind="forum"/>
+        <a className="path-title" href="?p=forum">Community<span className="arrow ne" aria-hidden="true"/></a>
+        <div className="quick-links">
+          <a href="?p=forum#elenco">Discussioni</a>
+          <a href="?p=forum&vista=spazi#elenco">Spazi</a>
         </div>
+      </div>
     </nav>
     <section className="chapter">
         <div><small>Bliss Evolution</small><h2>90 giorni di pratica</h2></div>
@@ -92,7 +82,7 @@ export function Home() {
 
 export function Manifesto() {
   return <>
-<section className="manifesto-hero section-panorama panorama-manifesto"><div><small>BLISS WAY / MANIFESTO</small><h1>La pienezza<br/>del presente.</h1><p>Una via aperta di ricerca interiore, senza dogmi né verità imposte.</p></div></section>
+<section className="manifesto-hero section-panorama panorama-manifesto"><Figure kind="forum"/><div><small>BLISS WAY / MANIFESTO</small><h1>La pienezza<br/>del presente.</h1><p>Una via aperta di ricerca interiore, senza dogmi né verità imposte.</p></div></section>
 <section className="manifesto-intro"><span className="eyebrow">IL SIGNIFICATO DEL CAMMINO</span><h2>Un'essenza, un percorso, una pratica.</h2><div className="manifesto-three"><article><small>01 / ESSENZA</small><h3>BLISS</h3><p>La pienezza del presente.</p></article><article><small>02 / PERCORSO</small><h3>BLISS WAY</h3><p>Il cammino di ricerca interiore.</p></article><article><small>03 / PRATICA</small><h3>BLISS Meditation</h3><p>La pratica contemplativa.</p></article></div></section>
 <section className="manifesto-principles"><span className="eyebrow">I NOSTRI PRINCIPI</span><h2>Una via senza dogmi.</h2><div className="principle-grid">{Object.entries({'Universalità':'Una ricerca aperta a tutti, oltre le appartenenze.','Libertà':'Nessuna verità imposta. Ogni idea può essere discussa.','Esperienza':'Osservare direttamente ciò che viviamo.','Discernimento':'Le esperienze soggettive non equivalgono a prove scientifiche.','Evoluzione':'Rimanere aperti alla revisione delle proprie idee.','Condivisione':'Confrontarsi nel rispetto reciproco.','Autonomia':'Nessun culto del maestro. Ciascuno conserva la propria libertà di giudizio.'}).map(([k,v])=><article key={k}><h3>{k}</h3><p>{v}</p></article>)}</div></section>
 <section className="manifesto-end"><small>PRESENZA · PACE · CONNESSIONE · EVOLUZIONE</small><h2>Il cammino si arricchisce insieme.</h2><div className="actions"><a className="btn" href="?p=practice">Inizia la pratica</a><a className="outline" href="?p=forum">Esplora la community</a></div></section>
@@ -101,7 +91,7 @@ export function Manifesto() {
 
 export function Evolution() {
   return <>
-<section className="editorial-intro section-panorama panorama-evolution">
+<section className="editorial-intro section-panorama panorama-evolution"><Figure kind="path"/>
   <small>BLISS WAY / EVOLUTION · VERSIONE 0.1</small>
   <h1>Bliss Evolution</h1>
   <p>Una disciplina integrata per vivere con maggiore presenza, libertà interiore, equilibrio e responsabilità. Non una nuova fede, ma un metodo aperto, praticabile e correggibile.</p>

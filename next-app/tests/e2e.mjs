@@ -51,6 +51,27 @@ try {
   stage='mobile navigation, flow, reduced motion'
   await visit('home')
   await page.locator('.sculpture.drawn').waitFor()
+  assert.ok(await page.locator('.site-header .mark').isVisible())
+  await button('Anima la forma').click()
+  await button('Ferma la forma').click()
+  const art=()=>page.locator('.sculpture canvas').evaluate(node=>{
+    const data=node.toDataURL()
+    return data.slice(Math.floor(data.length/2),Math.floor(data.length/2)+120)
+  })
+  const original=await art()
+  await button('Ruota la forma').click()
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(r)))
+  assert.notEqual(await art(),original,'La forma non ruota')
+  for(const n of [10,20,5]){
+    await page.locator('.time-picker [value="'+n+'"]').check()
+    await page.getByLabel('Medita per '+n+' minuti').waitFor()
+    assert.equal(await page.locator('.go').getAttribute('href'),'?p=practice&min='+n+'#studio')
+  }
+  await button('Ricerca rapida').click()
+  await page.locator('.quick-search input').fill('libri')
+  await page.keyboard.press('ArrowDown')
+  assert.equal(await page.locator('a:focus').innerText(),'Biblioteca')
+  await page.keyboard.press('Escape')
   await button('Menu').click()
   await page.locator('#primary-nav a[href="?p=forum"]').waitFor()
   await page.keyboard.press('Escape')
@@ -87,6 +108,12 @@ try {
     if(path==='evolution')assert.equal(await page.locator('#percorso article').count(),13)
     if(path==='forum&vista=spazi')assert.equal(await page.locator('.boardcard').count(),21)
   }
+  stage='community area selection'
+  await visit('forum')
+  await page.locator('.area-index button').nth(1).click()
+  await page.locator('#area-boards a').first().click()
+  await page.locator('.scope h2').getByText('Filosofie e tradizioni contemplative').waitFor()
+  await visit('library')
   await page.locator('#atlas-query').fill('rumi')
   await see('1 percorsi visibili')
   await button('Attenzione').click()
@@ -111,6 +138,19 @@ try {
   await page.goto(base+'index.php?p=home')
   await page.locator('.sculpture.drawn').waitFor()
   assert.equal(await page.locator('.orbit-map').count(),0)
+  stage='desktop, tablet and phone layouts'
+  for(const width of [1440,1141,820,390,320]){
+    await page.setViewportSize({width,height:960})
+    for(const path of ['home','forum']){
+      await page.goto(base+'?p='+path)
+      await page.locator(path==='home'?'.sculpture.drawn':'.area-index').waitFor()
+      await page.evaluate(()=>document.fonts.ready)
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Overflow '+path+' '+width)
+      if([1440,390].includes(width)&&process.env.RUNNER_TEMP){
+        await page.screenshot({path:process.env.RUNNER_TEMP+'/layouts/'+path+'-'+width+'.png',fullPage:true})
+      }
+    }
+  }
   const first=await fresh()
   await account(users[0])
   stage='private journal, V1 data, export'

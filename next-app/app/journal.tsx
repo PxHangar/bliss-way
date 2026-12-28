@@ -1,3 +1,4 @@
+import {Figure} from './figure'
 import {useRef} from 'react'
 import {authLink,numberOf,type Query} from './routes'
 import {check,db,field,InputError,Loading,Pages,useAction,useLoad,when,type Viewer} from './shared'
@@ -158,7 +159,7 @@ function History({q,user}:{q:Query;user:string}){
 
 export function Journal({q,me}:{q:Query;me:Viewer}){
   return <>
-    <section className="editorial-intro section-panorama panorama-journal"><small>BLISS WAY / AUTO-OSSERVAZIONE</small>
+    <section className="editorial-intro section-panorama panorama-journal"><Figure kind="journal"/><small>BLISS WAY / AUTO-OSSERVAZIONE</small>
       <h1>Bliss Journal</h1><p>Osserva la tua esperienza. Riconosci i cambiamenti, senza giudicarti.</p>
     </section>
     <p className="notice">Diario personale, accessibile dal tuo account ma non cifrato rispetto agli amministratori del server. Evita dati sensibili. Le schede sono facoltative: puoi eliminare ogni registrazione.</p>
@@ -168,7 +169,7 @@ export function Journal({q,me}:{q:Query;me:Viewer}){
 
 export function Personal({me}:{me:Viewer}){
   return <>
-    <section className="editorial-intro"><small>BLISS WAY / SPAZIO PERSONALE</small><h1>Personal Universe</h1>
+    <section className="editorial-intro section-panorama panorama-personal"><Figure kind="journal"/><small>BLISS WAY / SPAZIO PERSONALE</small><h1>Personal Universe</h1>
       <p>Un luogo per ritrovare le tue osservazioni, senza obiettivi competitivi.</p></section>
     {me?<Sessions/>:<a className="btn" href="?p=login&next=space">Accedi al tuo spazio</a>}
   </>

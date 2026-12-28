@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 export const metadata: Metadata = {
   title: 'Bliss Way',
   description: 'Una via aperta di ricerca interiore.',
-  icons: { icon: '/assets/symbol.svg' }
+  icons: { icon: '/assets/bw.svg' }
 }
 
 export default function Layout({ children }: { children: React.ReactNode }) {

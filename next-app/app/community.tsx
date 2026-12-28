@@ -3,6 +3,7 @@ import {normalize,numberOf,type Query} from './routes'
 import {configured,field,Loading,Pages,staff,useAction,useLoad,when,type Space,type Viewer} from './shared'
 import {areasOf,Author,canPost,Category,forum,Heading,Icon,PortalNav,tone,Unavailable} from './portal'
 import Thread from './thread'
+import {Figure} from './figure'
 
 import {loadForum,publishTopic,type Card,type Voice} from './forum-data'
 
@@ -47,9 +48,15 @@ function Feed({me,q}:Props){
   const scope=boards.filter(b=>(!area||b.area===area)&&(!selected||b.id===selected.id))
   const writable=scope.filter(b=>canPost(me,b))
   const active=scope.filter(b=>b.latest).sort((a,b)=>Date.parse(b.latest!)-Date.parse(a.latest!)||a.name.localeCompare(b.name)).slice(0,5)
+  const replies=boards.reduce((n,b)=>n+b.replies,0)
   const overview=view==='feed'&&!search&&order==='recenti'&&requested===1
   return <>
     <Heading q={q} me={me} params={searchParams} open={writable.length?open:undefined}/>
+    {overview&&<div className="portal-stats">
+      <span><b>{boards.length}</b> {boards.length===1?'spazio':'spazi'}</span>
+      <span><b>{total}</b> {total===1?'discussione':'discussioni'}</span>
+      <span><b>{replies}</b> {replies===1?'risposta':'risposte'}</span>
+    </div>}
     <div className={'portal '+(directory?'directory':overview?'overview':'')+(compact?' compact-feed':'')}>
       <PortalNav boards={boards} view={view} area={area} me={me}/>
       <div className="stream">
@@ -72,12 +79,16 @@ function Feed({me,q}:Props){
               <Icon name="dense"/><Icon name="cards"/>
             </button>
           </div>
+          {overview&&topics.length>0&&<details className="explore-areas">
+            <summary>Esplora per area</summary><AreaIndex boards={boards} areas={areas}/>
+          </details>}
           {topics.length?<>
             <div className="topics">{topics.map(t=><TopicCard key={t.id} t={t} areas={areas}/>)}</div>
             <Pages current={current} pages={Math.ceil(total/15)} params={{p:'forum',...searchParams,q:search}} anchor="elenco"/>
           </>:<div className="empty">
-            <h2>{search?'Nessun risultato':order==='aperte'?'Nessuna domanda in attesa':mine?'Non hai ancora partecipato':'Nessuna discussione pubblicata'}</h2>
+            <h2>{search? 'Nessun risultato':order==='aperte'?'Nessuna domanda in attesa':mine?'Non hai ancora partecipato':overview&&boards.length?'Apri la prima conversazione':'Nessuna discussione pubblicata'}</h2>
             {search&&<p>Prova con un altro titolo, autore o spazio.</p>}
+            {overview&&boards.length>0&&<AreaIndex boards={boards} areas={areas}/>}
             <a className="text-link" href="?p=forum&vista=spazi#elenco">Esplora gli spazi <span className="arrow" aria-hidden="true"/></a>
           </div>}
         </>}
@@ -109,6 +120,36 @@ function Feed({me,q}:Props){
       </form>
     </dialog>}
   </>
+}
+
+// Never use a fixed list of categories. Only count and link boards returned
+// by Supabase for the current identity.
+function AreaIndex({boards,areas}:{boards:Space[];areas:string[]}){
+  const [selected,setSelected]=useState(areas[0])
+  const active=areas.includes(selected)?selected:areas[0]
+  const choices=boards.filter(b=>b.area===active)
+  return <section className="area-index" aria-label="Esplora la Community">
+    <h3>Da dove vuoi iniziare?</h3>
+    <div role="group" aria-label="Scegli un’area">
+      {areas.map((name,i)=><button key={name} type="button" className={tone(areas,name)}
+        aria-pressed={name===active} aria-controls="area-boards" onClick={()=>setSelected(name)}>
+        <svg viewBox="0 0 120 70" fill="none" stroke="currentColor" aria-hidden="true">
+          {Array.from({length:15},(_,j)=><ellipse key={j} rx={15+i%3*3} ry={23+5*Math.sin(Math.PI*j/14)}
+            cx={25+5*j} cy="35" transform={'rotate('+((j-7)*(i%4+1)*4)+' 60 35)'}/>)}
+        </svg>
+        <span>{name}</span>
+      </button>)}
+    </div>
+    <nav id="area-boards" className="start-spaces" aria-label={'Spazi · '+active}>
+      <span className="sr-only" role="status">{active}, {choices.length} spazi</span>
+      {choices.map(b=>
+        <a key={b.id} className={tone(areas,b.area)} href={forum({board:b.name})}>
+          <span className="area-mark" aria-hidden="true"/>{b.name}
+          {!b.active&&<small>Archivio</small>}
+          <span className="arrow ne" aria-hidden="true"/>
+        </a>)}
+    </nav>
+  </section>
 }
 
 function Directory({areas,scope,search}:{areas:string[];scope:Space[];search:string}){
@@ -155,6 +196,7 @@ function Listening({voices}:{voices:Voice[]}){
   const [index,setIndex]=useState(0)
   const v=voices[index]
   return <section className="listening" aria-label="In ascolto">
+    <Figure kind="forum"/>
     <div className="listen-top">
       <h2><Icon name="pulse"/>In ascolto</h2>
       {voices.length>1&&<button type="button" className="next-voice" aria-label="Mostra la prossima discussione" title="Prossima discussione"
