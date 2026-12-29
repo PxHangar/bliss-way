@@ -1,6 +1,8 @@
-import {useEffect,useRef} from 'react'
-import {authLink,link,type Query} from './routes'
+import {useEffect,useRef,useState,type ReactNode} from 'react'
+import {authLink,link,normalize,type Query} from './routes'
 import {Badge,staff,type Role,type Space,type Viewer} from './shared'
+
+import type {Card} from './forum-data'
 
 const icons={
 'feed':'M4 4h16v12H9l-5 4z M8 8h8 M8 12h5',
@@ -38,9 +40,53 @@ export const areasOf=(boards:Space[])=>Array.from(new Set(boards.map(b=>b.area))
 export function Category({areas,area,name}:{areas:string[];area:string;name:string}){
   return <a className={'category '+tone(areas,area)} href={forum({board:name})}>{name}</a>
 }
-export function Heading({q,me,params={},open}:{q:Query;me:Viewer;params?:Query;open?:()=>void}){
+type HeadingProps={
+  q:Query;me:Viewer;params?:Query;open?:()=>void
+  boards:Space[];topics?:Card[];stats?:ReactNode
+}
+
+function Horizon(){
+  return <svg className="portal-horizon" viewBox="0 0 640 164" fill="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="tide" x1="0" x2="1" y1="0" y2="0">
+        <stop stopColor="#9890ff" stopOpacity="0"/>
+        <stop offset=".22" stopColor="#ab93f7"/>
+        <stop offset=".48" stopColor="#ffc28b"/>
+        <stop offset=".65" stopColor="#ff735a"/>
+        <stop offset="1" stopColor="#a489ff" stopOpacity="0"/>
+      </linearGradient>
+      <radialGradient id="corona">
+        <stop stopColor="#ff762b" stopOpacity=".9"/>
+        <stop offset=".18" stopColor="#ff6041" stopOpacity=".46"/>
+        <stop offset="1" stopColor="#ff6245" stopOpacity="0"/>
+      </radialGradient>
+    </defs>
+    <circle cx="296" cy="68" r="115" fill="url(#corona)"/>
+    <circle cx="296" cy="68" r="52" stroke="#ffa08c" strokeOpacity=".7"/>
+    <circle cx="296" cy="68" r="63" stroke="#ff9d87" strokeOpacity=".25"/>
+    <circle cx="296" cy="68" r="12" fill="#ffddab"/>
+    <g stroke="url(#tide)" strokeWidth=".85">
+      {Array.from({length:29},(_,i)=><path key={i} d={
+        'M0 '+(99-i*1.6)+' C116 '+(4+i*4.4)+' 182 '+(161-i*3.4)+' 298 '+(98+i*1.6)+
+        ' S420 '+(-63+i*7.7)+' 520 '+(88-i*1.15)+' S640 131 675 55'
+      }/>)}
+    </g>
+  </svg>
+}
+
+export function Heading({q,me,params={},open,boards,topics=[],stats}:HeadingProps){
   const thread=q.p==='topic'
   const input=useRef<HTMLInputElement>(null)
+  const form=useRef<HTMLFormElement>(null)
+  const [term,setTerm]=useState(thread?'':q.q||'')
+  const [suggest,setSuggest]=useState(false)
+  const search=normalize(term.trim())
+  const matches=(value:string)=>normalize(value).includes(search)
+  const spaces=suggest&&search&&!params.board&&params.vista!=='mie'
+    ?boards.filter(b=>matches(b.name)||matches(b.area)).slice(0,3):[]
+  const discussions=suggest&&search?topics.filter(t=>matches(t.title)).slice(0,3):[]
+  const show=spaces.length+discussions.length>0
+
   useEffect(()=>{
     function focusSearch(e:KeyboardEvent){
       if(e.key!=='/'||e.metaKey||e.ctrlKey||e.altKey||e.defaultPrevented)return
@@ -50,21 +96,58 @@ export function Heading({q,me,params={},open}:{q:Query;me:Viewer;params?:Query;o
       input.current?.focus()
       input.current?.select()
     }
+    function outside(e:Event){
+      if(e.target instanceof Node&&!form.current?.contains(e.target))setSuggest(false)
+    }
     document.addEventListener('keydown',focusSearch)
-    return ()=>document.removeEventListener('keydown',focusSearch)
+    document.addEventListener('pointerdown',outside)
+    document.addEventListener('focusin',outside)
+    return ()=>{
+      document.removeEventListener('keydown',focusSearch)
+      document.removeEventListener('pointerdown',outside)
+      document.removeEventListener('focusin',outside)
+    }
   },[])
-  const hint=params.vista==='spazi'?'Cerca uno spazio':params.vista==='mie'?'Cerca tra le tue conversazioni':
-    params.board?'Cerca nello spazio':params.area?'Cerca nell’area':'Cerca nella community'
+  const hint=params.vista==='spazi'?'Cerca uno spazio':params.vista==='mie'?'Cerca tra le mie':
+    params.board?'Cerca nello spazio':params.area?'Cerca nell’area':'Cerca temi e spazi'
   const label=params.vista==='spazi'?hint:'Cerca per titolo, testo, autore o spazio'
   return <div className="portal-head" id="elenco">
-    {thread?<a href="?p=forum" className="portal-title">Community<span>.</span></a>:<h1 className="portal-title">Community<span>.</span></h1>}
-    <form className="portal-search" method="get" action="#elenco" role="search">
+    <Horizon/>
+    <div className="portal-name">
+      {thread?<a href="?p=forum" className="portal-title">Community<span>.</span></a>:<h1 className="portal-title">Community<span>.</span></h1>}
+      {stats}
+    </div>
+    <form className="portal-search" ref={form} method="get" action="#elenco" role="search"
+      onKeyDown={e=>{
+        if(!show||e.nativeEvent.isComposing)return
+        if(e.key==='Escape'){
+          e.preventDefault()
+          input.current?.focus()
+          setSuggest(false)
+          return
+        }
+        if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return
+        e.preventDefault()
+        const items=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('#query,.quick-matches a,.quick-matches button'))
+        const index=items.indexOf(e.target as HTMLElement)
+        items[(index+(e.key==='ArrowDown'?1:-1)+items.length)%items.length]?.focus()
+      }}>
       <input type="hidden" name="p" value="forum"/>
       {Object.entries(params).map(([k,v])=>v&&<input type="hidden" key={k} name={k} value={v}/>)}
       <label htmlFor="query" className="sr-only">{label}</label>
-      <input ref={input} aria-keyshortcuts="/" id="query" type="search" name="q" defaultValue={thread?'':q.q} maxLength={100} placeholder={hint} title={label}/>
+      <input ref={input} aria-keyshortcuts="/" id="query" type="search" name="q" value={term} maxLength={100}
+        onFocus={()=>setSuggest(true)} onChange={e=>{setTerm(e.target.value);setSuggest(true)}}
+        autoComplete="off" placeholder={hint} title={label}/>
       <kbd aria-hidden="true">/</kbd>
-      <button type="submit" aria-label="Cerca"><Icon name="search"/></button>
+      <button type="submit" className="search-submit" aria-label="Cerca"><Icon name="search"/></button>
+      <span className="sr-only" role="status">{show?'Suggerimenti disponibili. Usa le frecce o premi Invio per cercare.':''}</span>
+      {show&&<div className="quick-matches">
+        {spaces.length>0&&<strong>Spazi</strong>}
+        {spaces.map(b=><a key={b.id} href={forum({board:b.name})}><Icon name="spaces"/>{b.name}</a>)}
+        {discussions.length>0&&<strong>Discussioni in questa pagina</strong>}
+        {discussions.map(t=><a key={t.id} href={'?p=topic&id='+t.id}><Icon name="reply"/>{t.title}</a>)}
+        <button type="submit">Mostra tutti i risultati <Icon name="next"/></button>
+      </div>}
     </form>
     {open?<a className="btn" href="#nuova" aria-label="Nuova discussione" aria-haspopup="dialog" onClick={e=>{e.preventDefault();open()}}>
       <Icon name="plus"/><span>Nuova <span className="wide">discussione</span></span></a>:
@@ -72,6 +155,7 @@ export function Heading({q,me,params={},open}:{q:Query;me:Viewer;params?:Query;o
       thread?<a className="outline" href="#risposte">Risposte ↓</a>:null}
   </div>
 }
+
 
 export function PortalNav({boards,view='',area='',me}:{boards:Space[];view?:string;area?:string;me:Viewer}){
   const areas=areasOf(boards)

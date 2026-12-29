@@ -39,7 +39,7 @@ try{
           const updated=await page.locator('.site-header svg.mark').isVisible()&&await page.locator('.portal-stats').isVisible()
           signals.add(updated?'community-new-design':'community-previous-design')
         }
-        const rendered=await page.locator(label==='feed'?'.topics,.empty':'.boardcard').count()
+        const rendered=await page.locator(label==='feed'?'.topics,.empty,.area-index':'.boardcard').count()
         signals.add(label+(rendered?'-ready':'-empty'))
       } else if(await page.locator('main [role=alert]').count())signals.add(label+'-error')
       else if(await page.locator('main .notice').count())signals.add(label+'-configuration')

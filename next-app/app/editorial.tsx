@@ -1,11 +1,13 @@
-import {useState} from 'react'
+import {useRef,useState} from 'react'
 import {HomeScene} from './home-film'
 import {Figure} from './figure'
+import {durations,plans,names,instructions} from './session-plan'
 
-const durations=[5,10,20]
 export function Home() {
   const [mode,setMode]=useState(0)
   const minutes=durations[mode]
+  const preview=useRef<HTMLDialogElement>(null)
+  const studio='?p=practice&min='+minutes+'#studio'
   return <>
     <section className={'hero time-'+minutes} aria-labelledby="home-title">
       <div className="hero-copy">
@@ -14,20 +16,48 @@ export function Home() {
         <p>Medita, scrivi, confrontati. Uno spazio per ritrovare il tuo ritmo, ogni giorno.</p>
       </div>
       <HomeScene mode={mode}/>
-      <div className="time-actions">
-        <fieldset className="time-picker">
-          <legend className="sr-only">Durata della meditazione</legend>
-          {durations.map((n,i)=><label key={n}>
-            <input type="radio" name="minutes" value={n} checked={mode===i} onChange={()=>setMode(i)}/>
-            <span>{n} min</span>
-          </label>)}
-        </fieldset>
-        <a className="btn go" href={'?p=practice&min='+minutes+'#studio'} aria-label={'Medita per '+minutes+' minuti'}>
-          <span className="play" aria-hidden="true"/>Medita ora
-        </a>
+      <div className="session-choice">
+        <div className="time-actions">
+          <fieldset className="time-picker">
+            <legend className="sr-only">Durata della meditazione</legend>
+            {durations.map((n,i)=><label key={n}>
+              <input type="radio" name="minutes" value={n} checked={mode===i} onChange={()=>setMode(i)}/>
+              <span>{n} min</span>
+            </label>)}
+          </fieldset>
+          <a className="btn go" href={studio} aria-label={'Medita per '+minutes+' minuti'}>
+            <span className="play" aria-hidden="true"/>Medita ora
+          </a>
+        </div>
+        <div className="session-hint">
+          <button type="button" className="preview-session" aria-haspopup="dialog" onClick={()=>preview.current?.showModal()}>
+            Scopri le 5 fasi <span className="arrow ne" aria-hidden="true"/>
+          </button>
+          <span>Senza registrazione</span>
+        </div>
       </div>
+      <dialog ref={preview} className="session-preview" aria-labelledby="plan-title">
+        <div className="plan-heading"><h2 id="plan-title">La pratica di {minutes} minuti</h2>
+          <button type="button" onClick={()=>preview.current?.close()} aria-label="Chiudi anteprima">×</button>
+        </div>
+        <div className="plan-steps" key={minutes}>
+          {plans[minutes].map((n,i)=><details key={i} name="phases">
+            <summary><span className="initial">{names[i][0]}</span>{names[i].split(' · ')[1]}<small>{n} min</small></summary>
+            <p>{instructions[i]}</p>
+          </details>)}
+        </div>
+        <a className="btn open-timer" href={studio}>Apri il timer <span className="arrow" aria-hidden="true"/></a>
+      </dialog>
     </section>
     <nav className="pathways" aria-label="Spazi di Bliss Way">
+      <div className="path-forum">
+        <Figure kind="forum"/>
+        <a className="path-title" href="?p=forum">Community<span className="arrow ne" aria-hidden="true"/></a>
+        <div className="quick-links">
+          <a href="?p=forum&ordine=aperte#elenco">Senza risposta</a>
+          <a href="?p=forum&vista=spazi#elenco">Tutti gli spazi</a>
+        </div>
+      </div>
       <div className="path-evolution">
         <Figure kind="path"/>
         <a className="path-title" href="?p=evolution">Evolution<span className="arrow ne" aria-hidden="true"/></a>
@@ -42,14 +72,6 @@ export function Home() {
         <div className="quick-links">
           <a href="?p=journal&sezione=nota#nota">Nota libera</a>
           <a href="?p=journal&sezione=riflessione#riflessione">Riflessione</a>
-        </div>
-      </div>
-      <div className="path-forum">
-        <Figure kind="forum"/>
-        <a className="path-title" href="?p=forum">Community<span className="arrow ne" aria-hidden="true"/></a>
-        <div className="quick-links">
-          <a href="?p=forum#elenco">Discussioni</a>
-          <a href="?p=forum&vista=spazi#elenco">Spazi</a>
         </div>
       </div>
     </nav>

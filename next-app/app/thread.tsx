@@ -129,7 +129,7 @@ export default function Thread({q,me,panel}:{q:Query;me:Viewer;panel?:Panel}){
   )
   if(panel)return content
   return <>
-    <Heading me={me} q={q}/>
+    <Heading me={me} q={q} boards={boards}/>
     <div className="portal reading">
       <PortalNav boards={boards} me={me}/>
       {content}

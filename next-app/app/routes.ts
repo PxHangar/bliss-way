@@ -25,14 +25,23 @@ export function destination(q: Query) {
   return {next:['lab','space'].includes(next) ? next : 'forum'}
 }
 
+// Keep the selected space across sign-in, without carrying search terms or drafts.
+function forumContext(q:Query) {
+  const page=['login','register'].includes(q.p)?q.next:q.p
+  if(page!=='forum')return {board:'',area:'',vista:''}
+  return {board:q.board||'',area:q.board?'':q.area||'',vista:q.vista==='spazi'?'spazi':''}
+}
+
 export function authLink(q: Query, p='login') {
   const {next,id='',sezione=''} = destination(q)
-  return link({p,next:next==='forum'?'':next,id,sezione})
+  const context=forumContext(q)
+  const scoped=!!(context.board||context.area||context.vista)
+  return link({p,next:next==='forum'&&!scoped?'':next,id,sezione,...context})
 }
 
 export function afterLogin(q: Query) {
   const {next,id='',sezione=''} = destination(q)
-  return link({p:next,id},sezione)
+  return link({p:next,id,...forumContext(q)},sezione)
 }
 
 export function normalize(text:string) {

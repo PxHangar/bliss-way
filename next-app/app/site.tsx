@@ -8,7 +8,7 @@ import Meditation from './meditation'
 import {Journal,Personal} from './journal'
 import Community from './community'
 import Administration from './admin'
-import {authLink,normalize,titles,type Query} from './routes'
+import {authLink,link,normalize,titles,type Query} from './routes'
 import {Icon} from './portal'
 import Monogram from './monogram'
 import {Badge,configured,db,staff,type Viewer} from './shared'
@@ -101,9 +101,13 @@ function Header({q,me,pending}:{q:Query;me:Viewer;pending:boolean}){
     }}>
       <label>Cerca<input type="search" value={term} onChange={e=>setTerm(e.target.value)}
         placeholder="Timer, diario, discussioni…"
-        onKeyDown={e=>{if(e.key==='Enter'&&results.length){e.preventDefault();quick.current?.querySelector('a')?.click()}}}/></label>
+        onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();quick.current?.querySelector('a')?.click()}}}/></label>
       <span role="status">{results.length===0?'Nessuna sezione trovata':results.length===1?'1 risultato':results.length+' risultati'}</span>
-      <nav className="index-links">{results.map(nav)}</nav>
+      <nav className="index-links">{results.map(nav)}
+        {term.trim()&&<a className="forum-result" href={link({p:'forum',q:term.trim().slice(0,100)},'elenco')}>
+          <Icon name="search"/><span>Cerca “{term.trim().slice(0,100)}” nella community</span>
+        </a>}
+      </nav>
       <button className="outline" onClick={()=>quick.current?.close()}>Chiudi</button>
     </dialog>
   </>

@@ -1,10 +1,7 @@
 import {useEffect,useState} from 'react'
 import {check,db,useAction,type Viewer} from './shared'
 import type {Query} from './routes'
-
-const plans={5:[1,1,1,1,1],10:[2,2,2,2,2],20:[3,5,4,4,4]}
-const names=["Body · Centrarsi","Listen · Osservare","Investigate · Comprendere","Select · Accogliere e agire","Sustain · Dimorare e integrare"]
-const instructions=["Siediti comodamente, occhi aperti o chiusi. Senti il contatto con la sedia e il pavimento. Lascia il respiro naturale; se concentrarti su di esso è sgradevole, osserva un oggetto o ascolta i suoni.","Nota pensieri, emozioni, sensazioni e ambiente. Quando ti distrai, ritorna gentilmente. Non devi fermare la mente né distaccarti dal corpo.","Se emerge un pensiero, riconoscilo come pensiero. Distingui quello che percepisci da quello che supponi. Non cercare ricordi dolorosi né risposte definitive sulla tua identità.","Lascia spazio a ciò che provi, senza obbligarti ad accettare situazioni dannose. Scegli un gesto concreto di cura, coraggio o gentilezza da compiere oggi.","Rimani in ascolto senza cercare una sensazione speciale. Guarda intorno, muovi mani e piedi, poi torna alle attività. Ricorda l'azione scelta e verifica più tardi come è andata."]
+import {durations,plans,names,instructions} from './session-plan'
 
 export default function Meditation({q,me}:{q:Query;me:Viewer}){
   const initial=q.min||q.duration
@@ -60,7 +57,7 @@ export default function Meditation({q,me}:{q:Query;me:Viewer}){
         <small>LA TUA SESSIONE</small><h2 id="studio-title">Uno spazio per te.</h2>
         <p>Scegli la durata. Puoi fermarti quando vuoi, soprattutto se provi disagio.</p>
         <fieldset><legend>Durata</legend><div className="duration-options">
-          {([5,10,20] as const).map(n=><label key={n}><input type="radio" name="duration" value={n} checked={n===minutes}
+          {durations.map(n=><label key={n}><input type="radio" name="duration" value={n} checked={n===minutes}
             disabled={running||(remaining>0&&elapsed>0)} onChange={()=>configure(n)}/>{n} min</label>)}
         </div></fieldset>
         <ol className="session-phases" id="session-phases">

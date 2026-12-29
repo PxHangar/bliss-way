@@ -236,6 +236,10 @@ details p { margin-top: 1rem }
   footer nav { gap: 12px 20px }
   .eyebrow, section > small { font-size: .7rem }
 }
+@media (max-width:355px) {
+  .menu-toggle::after { display: none }
+  .menu-toggle { padding-inline: 12px }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::after, *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important }
 }

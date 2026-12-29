@@ -13,17 +13,17 @@ body:has(.home .hero-stage) .site-header[data-open=true] { background: #0c101c }
 .home > :not(.hero) { margin-inline: var(--edge) }
 .home .hero {
   isolation: isolate;
-  min-height: max(clamp(670px, 88svh, 990px), min(46vw, 1060px));
-  padding: clamp(110px, 9.5vw, 158px) var(--edge) clamp(44px, 5vw, 82px);
+  min-height: max(clamp(636px, 86svh, 990px), min(46vw, 1060px));
+  padding: clamp(106px, 8.8vw, 142px) var(--edge) clamp(22px, 3.5vw, 64px);
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto;
   align-content: center;
 }
 .home .hero-copy { max-width: 52%; padding: 0 }
-.home .hero h1 { font-size: clamp(80px, min(10vw, 16svh), 168px) }
+.home .hero h1 { font-size: clamp(80px, min(10vw, 15.5svh), 168px); word-spacing: .047em }
 .home .hero p { color: #eeedf0; text-wrap: pretty; max-width: 36ch }
 .home .hero .eyebrow { color: #ece9e6 }
-.home .time-actions { margin-bottom: 0 }
+.home .time-actions { margin-bottom: 0; margin-top: clamp(20px, 2vw, 32px) }
 .home .time-picker { background: #080f1ab0; border-color: #ffffff57; backdrop-filter: blur(12px) }
 .home .time-picker span { color: #f5f5f8 }
 .home .time-picker :checked + span { background: #f6f5f1; color: #15151b }
@@ -95,7 +95,7 @@ body:has(.home .hero-stage) .site-header[data-open=true] { background: #0c101c }
 }
 @media (max-width:760px) {
   .home .hero {
-    --scene-height: max(clamp(420px, 59svh, 590px), 88vw);
+    --scene-height: max(clamp(355px, 54svh, 570px), 88vw);
     min-height: 0;
     padding-block: calc(var(--scene-height) * .81) 34px;
     grid-template-rows: auto auto;
@@ -104,7 +104,7 @@ body:has(.home .hero-stage) .site-header[data-open=true] { background: #0c101c }
   .home .hero .eyebrow { margin-bottom: 14px }
   .home .hero h1 { font-size: min(17.6vw, 90px); line-height: .96 }
   .home .hero p { font-size: 1rem; line-height: 1.45; text-wrap: balance }
-  .home .time-actions { grid-area: 2/1; margin-top: 24px }
+  .home .time-actions { grid-area: 2/1; margin-top: 18px }
   .hero-stage {
     height: var(--scene-height);
     padding: 0 var(--edge) calc(var(--scene-height) * .21);
@@ -134,6 +134,59 @@ body:has(.home .hero-stage) .site-header[data-open=true] { background: #0c101c }
 @media (max-width:355px) {
   .home .time-picker span { padding-inline: 5px }
   .home .time-actions .go { padding-inline: 9px }
-  body:has(.home) .menu-toggle::after { display: none }
-  body:has(.home) .menu-toggle { padding-inline: 12px }
+}
+
+.session-choice { z-index: 1; align-self: start; width: fit-content; max-width: 100% }
+.session-hint {
+  display: flex; align-items: center; gap: 12px; color: #d6d7df;
+  margin-top: 5px; font-size: .88rem; letter-spacing: -.01em;
+}
+.session-hint > span { border-left: 1px solid #ffffff50; padding-left: 12px; line-height: 1.15 }
+.preview-session {
+  background: transparent; padding: 0; gap: 6px; min-height: 44px;
+  color: var(--chalk); font-size: inherit; border-radius: 6px;
+}
+.preview-session:hover { color: var(--accent); background: transparent }
+.preview-session .arrow { color: var(--accent) }
+.home .hero dialog.session-preview {
+  --ink: #19191b; --blue: #a92f0e; --rule: #dcdad4;
+  color: var(--ink); width: min(94%, 480px); padding: clamp(16px,4vw,28px);
+  background: var(--paper); border-radius: 22px; max-height: 90dvh; overscroll-behavior: contain;
+}
+.session-preview::backdrop { background: #070817a6; backdrop-filter: blur(7px) }
+.plan-heading, .session-preview summary { display: flex; gap: 12px; align-items: center }
+.plan-heading { justify-content: space-between; margin-bottom: 12px }
+.plan-heading h2 { font-size: clamp(23px, 5vw, 29px); margin: 0 }
+.plan-heading button {
+  min-height: 44px; width: 44px; margin: 0; flex: none;
+  padding: 0; background: transparent; font-size: 1.75rem; color: var(--ink);
+}
+.plan-heading button:hover { color: var(--blue) }
+.plan-steps details { padding: 0 }
+.plan-steps summary { min-height: 56px; padding-block: 7px; font-size: 1rem; text-wrap: balance }
+.plan-steps summary small { margin-left: auto; white-space: nowrap; font-weight: 500 }
+.initial {
+  display: grid; place-items: center; flex: none; width: 32px; height: 32px; font-weight: 700;
+  border-radius: 50%; background: var(--ink); color: var(--accent);
+}
+.home .session-preview .plan-steps p { color: #424047; font-size: 1rem; margin: 0 0 18px; max-width: none }
+.session-preview .open-timer { background: var(--accent); color: #101011; margin-top: 22px; width: 100% }
+.session-preview .open-timer:hover { color: white; background: var(--ink) }
+.quick-search .index-links .forum-result { grid-column: 1/-1; gap: 9px; color: var(--blue); overflow-wrap: anywhere }
+.forum-result::after { margin-left: auto }
+
+@media (max-width:760px) {
+  .session-choice { justify-self: center }
+  .session-hint { justify-content: center; font-size: .82rem; gap: 9px }
+  .session-hint > span { padding-left: 9px }
+  .home .hero { padding-bottom: 14px }
+}
+@media (min-width:761px) and (max-width:980px) {
+  .home .pathways .figure { grid-row: auto }
+  .home .quick-links { display: grid }
+  .home .quick-links a + a::before { display: none }
+}
+@media (max-width:365px) {
+  .session-hint { font-size: .765rem }
+  .home .hero .eyebrow { margin-bottom: 10px }
 }

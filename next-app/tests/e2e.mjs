@@ -80,7 +80,15 @@ try {
   for(const n of [10,20,5]){
     await page.locator('.time-picker [value="'+n+'"]').check()
     await page.getByLabel('Medita per '+n+' minuti').waitFor()
-    assert.equal(await page.locator('.go').getAttribute('href'),'?p=practice&min='+n+'#studio')
+    const studio='?p=practice&min='+n+'#studio'
+    assert.equal(await page.locator('.time-actions .go').getAttribute('href'),studio)
+    await button('Scopri le 5 fasi').click()
+    const preview=page.locator('.session-preview[open]')
+    assert.equal(await preview.locator('summary').count(),5)
+    assert.equal(await preview.locator('a').getAttribute('href'),studio)
+    await preview.locator('summary').first().click()
+    await preview.locator('details[open] p').waitFor()
+    await button('Chiudi anteprima').click()
   }
   await button('Torna al video').click()
   await film.waitFor()
@@ -128,6 +136,16 @@ try {
   }
   stage='community area selection'
   await visit('forum')
+  await page.locator('#query').waitFor()
+  await page.keyboard.press('/')
+  const boardName=await page.locator('#area-boards a span:nth-child(2)').first().innerText()
+  await page.locator('#query:focus').fill(boardName)
+  await page.locator('.quick-matches a').first().waitFor()
+  await page.keyboard.press('ArrowDown')
+  await page.locator('.quick-matches a:focus').waitFor()
+  await page.keyboard.press('Escape')
+  await page.locator('#query:focus').waitFor()
+  assert.equal(await page.locator('.quick-matches').count(),0)
   await page.locator('.area-index button').nth(1).click()
   await page.locator('#area-boards a').first().click()
   await page.locator('.scope h2').getByText('Filosofie e tradizioni contemplative').waitFor()

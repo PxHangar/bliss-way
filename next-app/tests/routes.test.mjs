@@ -17,3 +17,14 @@ test('Search preserves literal punctuation and accented traditions',()=>{
   assert.equal(new URLSearchParams(link({q:text})).get('q'),text)
   assert.equal(normalize('Rūmī'),'rumi')
 })
+
+test('The login and registration links keep the selected forum space without search terms',()=>{
+  const board='La pratica & il caffè #1'
+  const login=authLink({p:'forum',board,q:'esempio',pagina:'4'})
+  const registration=authLink(Object.fromEntries(new URLSearchParams(login)),'register')
+  const target=afterLogin(Object.fromEntries(new URLSearchParams(registration)))
+  assert.deepEqual(Object.fromEntries(new URLSearchParams(target)),{p:'forum',board})
+  assert.equal(afterLogin({p:'login',next:'forum',vista:'spazi',area:'Yoga'}),'?p=forum&area=Yoga&vista=spazi')
+  assert.equal(afterLogin({p:'login',next:'topic',id:'8',board}),'?p=topic&id=8')
+  assert.equal(afterLogin({p:'login',next:'admin',board}),'?p=forum')
+})
