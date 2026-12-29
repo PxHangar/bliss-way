@@ -50,7 +50,8 @@ try{
     try{
       await page.goto(origin+'?p=home',{timeout:20000})
       if(new URL(page.url()).origin===new URL(origin).origin){
-        await page.locator('.sculpture.drawn').waitFor({timeout:8000})
+        await page.locator('video.home-film, .sculpture.drawn canvas').first().waitFor({timeout:8000})
+        if(await page.locator('video.home-film[poster]').isVisible())signals.add('home-film')
         const picker=await page.locator('.time-picker input').count()
         const updated=picker===3&&await page.locator('.site-header svg.mark').isVisible()
         signals.add(updated?'home-new-design':'home-previous-design')

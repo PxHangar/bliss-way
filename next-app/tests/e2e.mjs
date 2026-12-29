@@ -50,7 +50,17 @@ try {
   await fresh(375)
   stage='mobile navigation, flow, reduced motion'
   await visit('home')
-  await page.locator('.sculpture.drawn').waitFor()
+  const film=page.locator('video.home-film')
+  await film.waitFor()
+  assert.equal(await film.getAttribute('src'),null,'No media download with reduced motion')
+  assert.ok(await film.evaluate(v=>v.paused&&v.loop&&v.playsInline&&v.poster))
+  await button('Riproduci il video').click()
+  await page.waitForFunction(()=>document.querySelector('video.home-film')?.currentTime>0)
+  await button('Metti in pausa il video').click()
+  await button('Riproduci il video').waitFor()
+  assert.ok(await film.evaluate(v=>v.paused&&v.muted))
+  await button('Forma interattiva').click()
+  await page.locator('.sculpture.drawn canvas').waitFor()
   assert.ok(await page.locator('.site-header .mark').isVisible())
   const footer=await page.locator('footer').innerText()
   assert.match(footer,/Progetto contemplativo indipendente/)
@@ -72,6 +82,9 @@ try {
     await page.getByLabel('Medita per '+n+' minuti').waitFor()
     assert.equal(await page.locator('.go').getAttribute('href'),'?p=practice&min='+n+'#studio')
   }
+  await button('Torna al video').click()
+  await film.waitFor()
+  assert.equal(await film.getAttribute('src'),null)
   await button('Ricerca rapida').click()
   await page.locator('.quick-search input').fill('libri')
   await page.keyboard.press('ArrowDown')
@@ -141,14 +154,14 @@ try {
   await see('1 risultati')
   await page.keyboard.press('Escape')
   await page.goto(base+'index.php?p=home')
-  await page.locator('.sculpture.drawn').waitFor()
+  await page.locator('video.home-film').waitFor()
   assert.equal(await page.locator('.orbit-map').count(),0)
   stage='desktop, tablet and phone layouts'
   for(const width of [1440,1141,820,390,320]){
     await page.setViewportSize({width,height:960})
     for(const path of ['home','forum']){
       await page.goto(base+'?p='+path)
-      await page.locator(path==='home'?'.sculpture.drawn':'.area-index').waitFor()
+      await page.locator(path==='home'?'video.home-film':'.area-index').waitFor()
       await page.evaluate(()=>document.fonts.ready)
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Overflow '+path+' '+width)
       if([1440,390].includes(width)&&process.env.RUNNER_TEMP){

@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {Current} from './current'
+import {HomeScene} from './home-film'
 import {Figure} from './figure'
 
 const durations=[5,10,20]
@@ -11,9 +11,9 @@ export function Home() {
       <div className="hero-copy">
         <div className="eyebrow"><span className="signal" aria-hidden="true"><i/><i/><i/><i/><i/></span>L’arte di vivere consapevolmente</div>
         <h1 id="home-title">Abita il<br/><em>presente<span>.</span></em></h1>
-        <p>Meditazione, diario e dialogo per esplorare la tua esperienza quotidiana. Una via aperta, senza dogmi.</p>
+        <p>Medita, scrivi, confrontati. Uno spazio per ritrovare il tuo ritmo, ogni giorno.</p>
       </div>
-      <Current mode={mode}/>
+      <HomeScene mode={mode}/>
       <div className="time-actions">
         <fieldset className="time-picker">
           <legend className="sr-only">Durata della meditazione</legend>
